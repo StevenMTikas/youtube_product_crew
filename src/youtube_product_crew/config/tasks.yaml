@@ -1,0 +1,239 @@
+openai_research:
+  description: >
+    Research {product_name} with focus on technical aspects:
+            
+    Analyze and report on:
+    1. Technical specifications and detailed features
+    2. Performance benchmarks and capabilities
+    3. Innovation and technological advantages
+    4. Build quality and engineering aspects
+    5. Technical comparisons with competitors
+    
+    Be analytical, data-driven, and technically detailed.
+  expected_output: >
+    A comprehensive technical research report with specifications, 
+    performance data, innovation analysis, and technical competitive positioning.
+  agent: openai_research_agent
+  output_file: output/openai_research.md
+
+deepseek_research:
+  description: >
+    Research {product_name} with focus on user experience:
+            
+    Analyze and report on:
+    1. Real-world use cases and applications
+    2. User experience and interface design
+    3. Practical benefits and everyday value
+    4. Customer feedback and satisfaction levels
+    5. Ease of use and learning curve
+    
+    Be user-centric and practical in your approach.
+  expected_output: >
+    A user-focused research report covering real-world applications, 
+    UX analysis, practical benefits, and customer satisfaction insights.
+  agent: deepseek_research_agent
+  output_file: output/deepseek_research.md
+
+gemini_research:
+  description: >
+    Research {product_name} with focus on market positioning:
+            
+    Analyze and report on:
+    1. Market trends and industry context
+    2. Target audience and demographics
+    3. Pricing strategy and value proposition
+    4. Brand perception and marketing angles
+    5. Competitive landscape and market share
+    
+    Be market-focused and consumer-oriented.
+  expected_output: >
+    A market-focused research report covering trends, target audience, 
+    pricing analysis, brand positioning, and competitive landscape.
+  agent: gemini_research_agent
+  output_file: output/gemini_research.md
+
+final_report:
+  description: >
+    Synthesize the research reports into a comprehensive document
+    that will be used to produce a 90-120 second Youtube video for 
+    {product_name}.
+    
+    Your synthesis should:
+    - Combine all insights from all 3 agents into a cohesive narrative
+    - Eliminate redundancy while preserving unique insights
+    - Organize into clear, logical sections
+    - Highlight consensus points and note any conflicts
+    - Create a report MORE valuable than any individual report 
+    
+    Structure:
+    1. Product Overview
+    2. Technical Specifications & Features
+    3. Pricing & Value Proposition
+    4. Strengths & Weaknesses
+    5. Key Insights & Recommendations
+  expected_output: >
+    A comprehensive, synthesized research report that combines technical, 
+    UX, and market insights into one cohesive, well-organized document with clear sections 
+    and actionable insights.  Final report should be designed to be used in writing
+    a script to be used for a Youtube product video on {product_name}
+  agent: research_manager
+  output_file: output/final_report.md
+
+script_writing_task:
+  description: >
+    Write an engaging 2-minute YouTube video script for {product_name}.
+    Strucutre: 
+    1. HOOK (0-5 seconds): Attention-grabbing opening
+    2. INTRO (5-15 seconds): Brief product introduction
+    3. MAIN CONTENT (15-100 seconds): Key features, benefits, uniqueness, target audience, price
+    4. OUTRO (100-120 seconds): Quick recap, call-to-action, sign-off
+    
+    Use conversational, enthusiastic tone. Include [VISUAL CUES] for what to show on screen.
+    Keep it 250-300 words for natural 2-minute delivery.
+    
+    IMPORTANT: End with "VOICE-OVER ONLY:" section containing just spoken text without visual cues.
+  expected_output: >
+    A complete 2-minute YouTube video script with timing, visual cues, 
+    and a clean voice-over only version at the end.
+  agent: youtube_script_writer
+  output_file: output/script.md
+
+keywords_task:
+  description: >
+    Generate 15-20 optimized YouTube keywords/tags for {product_name} video.
+  
+    Requirements:
+    - Stay within 500 characters total
+    - Mix of broad keywords, specific product terms, and long-tail keywords
+    - Prioritize by search volume and relevance
+    - Consider seasonal trends and current search patterns
+    
+    Format as comma-separated list with most important keywords first.
+  expected_output: >
+    A strategic list of 15-20 YouTube keywords/tags, comma-separated, 
+    under 500 characters, optimized for search discoverability.
+  agent: youtube_seo_specialist
+  output_file: output/keywords.md
+  context: [final_report, script_writing_task]
+
+
+title_task:
+  description: >
+    Create a compelling YouTube video title for {product_name}.
+  
+    Requirements:
+    - Maximum 70 characters
+    - Include primary keyword naturally
+    - Create curiosity or promise value
+    - Be click-worthy but not clickbait
+    
+    Provide 3 title options with character counts, then recommend the best one.
+  expected_output: >
+    Three compelling title options with character counts and a recommendation of which 
+    will perform best and why. All titles must be ≤70 characters.
+  agent: youtube_title_writer
+  output_file: output/title.md
+  context: [final_report, script_writing_task]
+
+description_task:
+  description: >
+    Write a comprehensive YouTube video description for {product_name}.
+
+    CRITICAL REQUIREMENT - AFFILIATE LINK WITH CTA:
+    The affiliate link for {product_name} will be provided to you in the task context below.
+    You MUST use the EXACT affiliate link URL provided and include it prominently in the description
+    with a compelling call-to-action. The CTA should be formatted as a clickable link with persuasive language.
+
+    IMPORTANT INSTRUCTIONS:
+    1. Look for the "AFFILIATE LINK FOR THIS PRODUCT" section in the task context below
+    2. Copy the EXACT URL shown after "**Affiliate Link:**"
+    3. Use that EXACT URL in your markdown link - do NOT modify it or use any example URLs
+    4. Format it with a compelling CTA like: "**Get Yours Today!** [Buy Here](PASTE_THE_EXACT_URL_HERE)"
+
+    Other CTA options: "Shop Now!", "Order Today!", "Check It Out!", "Grab Yours!", "Buy Now!"
+
+    The affiliate link MUST be included with the actual URL from the task context - this is non-negotiable for monetization.
+
+    ADDITIONAL CONTENT: Relevant URLs (YouTube videos, social media profiles, etc.) will also be provided
+    in the task context. Select 2-3 of the most relevant URLs to include in your description.
+
+    Requirements:
+    - First 150 characters must be compelling (visible before "show more")
+    - Front-load primary keywords naturally
+    - Include affiliate link with compelling CTA using the ACTUAL URL provided (REQUIRED)
+    - Include: video overview, key product info, timestamps, relevant links from context, 3-5 hashtags
+    - Use line breaks for readability
+    - Total length: 300-800 characters
+    - Include 2-3 relevant content URLs when available
+
+    Make it informative, engaging, SEO-optimized, and conversion-focused.
+  expected_output: >
+    A complete YouTube video description that is SEO-optimized, front-loads important information,
+    includes the affiliate link with a compelling CTA using the ACTUAL URL provided (REQUIRED),
+    timestamps, relevant links from database, and hashtags. The affiliate link must be prominently
+    featured with persuasive call-to-action language and the real URL, not placeholder text.
+  agent: youtube_description_writer
+  output_file: output/description.md
+  context: [final_report, script_writing_task]
+
+image_prompt_generation_task:
+  description: >
+    Create 8 detailed, professional prompts for generating product images of {product_name} using DALL-E.
+
+    Requirements:
+    - Create exactly 8 different prompts
+    - Each prompt should be optimized for DALL-E image generation
+    - Include different angles, settings, and compositions
+    - Focus on professional product photography style
+    - Make prompts specific and detailed for best results
+    - Consider: product close-ups, lifestyle shots, feature highlights, different backgrounds
+
+    Prompt categories to include:
+    1. Main product shot (clean background)
+    2. Lifestyle/usage shot
+    3. Close-up detail shot
+    4. Different angle/perspective
+    5. Feature highlight shot
+    6. Professional studio setup
+    7. Environmental/context shot
+    8. Creative/artistic shot
+
+    Format: Write each prompt on a separate line or section, clearly numbered 1-8.
+    Each prompt should be a complete, detailed description ready for DALL-E.
+  expected_output: >
+    A markdown document containing 8 detailed, professional prompts for generating product images of {product_name}.
+    Each prompt should be clearly numbered and formatted, ready for DALL-E image generation.
+    Include brief descriptions of what each prompt is designed to achieve.
+  agent: image_prompt_generator
+  context: [script_writing_task]
+  output_file: output/image_prompts.md
+
+image_generation_task:
+  description: >
+    Generate 8 high-quality product images for {product_name} using DALL-E based on the prompts created in the previous task.
+
+    Steps:
+    1. Read the prompts from output/image_prompts.md
+    2. Use the DALL-E Image Generator tool to generate images for each prompt
+    3. Save all images to output/images/ directory
+    4. Name images as {product_name}_1.png, {product_name}_2.png, etc.
+    5. Verify all images were generated successfully
+
+    Use the DALL-E Image Generator tool with these parameters:
+    - product_name: {product_name}
+    - prompts_file: output/image_prompts.md
+    - output_dir: output/images
+    - model: dall-e-3
+    - size: 1024x1024
+    - quality: standard
+
+    Report on the success/failure of each image generation.
+  expected_output: >
+    A summary report of the image generation process, including:
+    - Number of images successfully generated
+    - Filenames of all generated images
+    - Any errors or issues encountered
+    - Location where images are saved
+  agent: image_generator
+  context: [image_prompt_generation_task]
+  output_file: output/image_generation_report.md

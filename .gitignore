@@ -1,0 +1,38 @@
+.env
+__pycache__/
+.DS_Store
+
+# Database files
+*.db
+src/*.db
+
+# Output files (generated content)
+output/
+output/**/*
+
+# Python cache
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Lock files (optional - some projects commit these, some don't)
+# uv.lock  # Uncomment if you don't want to commit lock file
+
+# Test files with potential sensitive data
+# test_api_key.py  # Consider excluding if it contains test keys
