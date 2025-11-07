@@ -473,47 +473,27 @@ def create_gradio_interface():
     
     return interface
 
-def find_available_port(start_port: int = 7860, max_attempts: int = 10) -> int:
-    """Find an available port starting from the given port."""
-    import socket
-    
-    for port in range(start_port, start_port + max_attempts):
-        try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-                s.bind(('127.0.0.1', port))
-                return port
-        except OSError:
-            continue
-    
-    raise RuntimeError(f"Could not find an available port after {max_attempts} attempts starting from {start_port}")
-
 def launch_gui(share: bool = False, server_name: str = "127.0.0.1", server_port: int = None):
-    """Launch the Gradio GUI with automatic port finding."""
+    """Launch the Gradio GUI.
+    
+    Args:
+        share: Whether to create a public Gradio share link
+        server_name: Host to bind to (use "0.0.0.0" for external access)
+        server_port: Port to bind to (if None, reads from PORT env var or defaults to 7860)
+    """
     interface = create_gradio_interface()
     
-    # If no port specified, find an available one
+    # Determine port: use provided port, or PORT env var, or default to 7860
     if server_port is None:
-        try:
-            server_port = find_available_port()
-            print(f"🔍 Found available port: {server_port}")
-        except RuntimeError as e:
-            print(f"❌ {e}")
-            sys.exit(1)
+        server_port = int(os.environ.get('PORT', 7860))
+    
+    print(f"🚀 Launching Gradio interface on {server_name}:{server_port}")
     
     try:
         interface.launch(share=share, server_name=server_name, server_port=server_port)
     except Exception as e:
-        if "Address already in use" in str(e) or "port" in str(e).lower():
-            print(f"⚠️  Port {server_port} is busy, trying to find another...")
-            try:
-                server_port = find_available_port(server_port + 1)
-                print(f"🔍 Found alternative port: {server_port}")
-                interface.launch(share=share, server_name=server_name, server_port=server_port)
-            except RuntimeError as retry_error:
-                print(f"❌ {retry_error}")
-                sys.exit(1)
-        else:
-            raise e
+        print(f"❌ Error launching GUI: {e}")
+        raise e
 
 if __name__ == "__main__":
     launch_gui()

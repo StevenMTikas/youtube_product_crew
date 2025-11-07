@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: youtube-product-crew
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python wsgi.py
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+        optional: true
+      - key: GOOGLE_API_KEY
+        sync: false
+        optional: true
+    plan: starter
+    region: oregon
+
