@@ -1,0 +1,117 @@
+# YouTube Product Crew - Code Style Rules
+
+## Import Organization
+- Group imports: Standard library → Third-party → Local application
+- Separate groups with blank lines
+- Sort alphabetically within each group
+- Use `from .module import` for local imports
+- Avoid wildcard imports
+
+## Docstring Style
+- Use Google-style docstrings for all public functions, classes, and modules
+- Include Args, Returns, Raises sections
+- Document all parameters and return values
+- Add Attributes section for classes
+- Private functions should have docstrings if non-trivial
+
+## Type Hints
+- All function parameters and return values must have type hints
+- Use `Optional[T]` for nullable types
+- Use specific types instead of `Any` when possible
+- Use `List[T]`, `Dict[K, V]` from typing module
+- Use `-> None` for functions that don't return values
+
+## Path Handling
+- Always use `pathlib.Path` instead of `os.path.join`
+- Use `/` operator for joining paths
+- Use `.mkdir(parents=True, exist_ok=True)` for creating directories
+- Convert to string only when necessary (e.g., SQLAlchemy URLs)
+
+## Error Handling and Logging
+- Always use centralized logger: `from .logging_config import get_logger` then `logger = get_logger(__name__)`
+- Catch specific exceptions when possible, not generic `Exception`
+- Log errors before re-raising: `logger.error(f"Error: {e}"); raise`
+- Include context in error messages
+- Use appropriate log levels: DEBUG, INFO, WARNING, ERROR, CRITICAL
+
+## String Formatting
+- Always use f-strings for string formatting
+- Use parentheses for multi-line f-strings
+- Use format specifiers when needed (`.2f`, `.1%`, etc.)
+
+## Database Session Management
+- Always use context managers: `with self.get_session() as session:`
+- Expunge objects from session before returning them
+- Never keep session objects outside the context manager
+
+## Function Naming
+- Use snake_case for functions and variables
+- Use descriptive names that explain purpose
+- Use verbs for functions (get, set, create, delete, update, validate)
+- Boolean functions should sound like questions: `is_active()`, `has_permission()`
+
+## Constants and Configuration
+- Define constants at module level, use UPPER_CASE with underscores
+- Group related constants together
+- Use constants from `constants.py` instead of hardcoded values
+- Avoid magic numbers and strings in code
+
+## File Structure
+- Each module should have a clear single responsibility
+- Start with module docstring
+- Organize: imports → constants → logger → classes → functions
+- Split large files (>500 lines) into smaller modules
+- Use `if __name__ == "__main__":` for executable scripts
+
+## Environment Variable Handling
+- Load `.env` file at module level using consistent path resolution
+- Use constants from `constants.py` for environment variable names (e.g., `ENV_PORT`)
+- Validate required environment variables immediately
+- Provide sensible defaults for optional variables
+- Use type conversion (e.g., `int()`, `bool()`) for non-string values
+
+## Return Value Consistency
+- Functions should return consistent types
+- Use `Optional[T]` for functions that may return `None`
+- Always return the same type (don't mix `None`, `False`, empty string, etc.)
+- Return empty collections (`[]`, `{}`) instead of `None` when appropriate
+- Raise exceptions for error conditions instead of returning error values
+- GUI functions may return strings for display (document this pattern)
+
+## Boolean Handling
+- Use explicit boolean checks, avoid truthiness for nullable values
+- Use `is None` / `is not None` for None checks
+- Use `== True` / `== False` for explicit boolean checks when needed
+- Use `.strip()` for string validation before truthiness checks
+- Be explicit: `if value is None or not value.strip():` not `if not value:`
+- Collections can use truthiness (`if items:` is fine)
+
+## Code Comments
+- Use comments to explain WHY, not WHAT
+- Prefer clear code over comments
+- Explain complex algorithms or business logic
+- Document workarounds or platform-specific code
+- Remove commented-out code (use version control instead)
+
+## Configuration Management
+- Centralize configuration values in `constants.py`
+- Avoid hardcoding strings and numbers
+- Use constants for all configuration values
+- Document configuration options
+
+## Code Quality Tools
+- Ruff: Fast Python linter and formatter
+- Black: Code formatter (configured in pyproject.toml)
+- MyPy: Static type checker
+
+## When Writing Code
+1. Follow all rules above
+2. Ensure imports are organized correctly
+3. Add complete docstrings with Args/Returns/Raises
+4. Add type hints to all functions
+5. Use pathlib.Path for all path operations
+6. Use constants from constants.py instead of hardcoded values
+7. Log errors appropriately before handling
+8. Use explicit None checks for nullable values
+9. Write comments that explain why, not what
+10. Keep files under 500 lines (split if needed)

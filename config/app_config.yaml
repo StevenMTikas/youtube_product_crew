@@ -1,0 +1,62 @@
+# Application Configuration File
+# This file contains configurable values that can be adjusted without modifying code.
+
+# API and Network Timeouts (in seconds)
+api:
+  openai_timeout: 60  # Timeout for OpenAI API calls
+  image_download_timeout: 30  # Timeout for downloading images from URLs
+  subprocess_timeout: 5  # Timeout for subprocess operations
+
+# Image Generation Settings
+image_generation:
+  default_model: "dall-e-3"
+  default_size: "1024x1024"
+  default_quality: "standard"
+  max_prompts: 8
+  max_urls_per_product: 3
+
+# Database Settings
+database:
+  default_db_name: "content_urls.db"
+  affiliate_db_name: "affiliate_links.db"
+
+# Server Settings
+server:
+  default_port: 7860
+  default_host: "127.0.0.1"
+  external_host: "0.0.0.0"
+
+# Validation Limits
+validation:
+  max_search_results: 100
+  max_keyword_length: 200
+  max_title_length: 200
+  max_url_length: 500
+  max_description_length: 5000
+  max_category_length: 100
+  max_search_term_length: 200
+  min_product_name_length: 2
+  min_title_length: 2
+  min_category_length: 2
+  max_individual_keyword_length: 50
+
+# Logging Settings
+logging:
+  default_log_level: "INFO"
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  log_date_format: "%Y-%m-%d %H:%M:%S"
+
+# File Paths (relative to project root)
+paths:
+  output_dir: "output"
+  images_subdir: "images"
+  config_dir: "config"
+  cache_dir: "cache"
+
+# Cache Settings
+cache:
+  enabled: true  # Enable/disable caching of research results
+  duration_hours: 168  # Cache expiration time in hours (default: 7 days)
+  cache_research_tasks: true  # Cache the three research tasks (openai, deepseek, gemini)
+  cache_final_report: true  # Cache the final synthesized report
+

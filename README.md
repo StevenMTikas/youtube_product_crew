@@ -63,6 +63,7 @@ python setup.py --sample-affiliates
 - Modify `src/youtube_product_crew/config/tasks.yaml` to define your tasks
 - Modify `src/youtube_product_crew/crew.py` to add your own logic, tools and specific args
 - Modify `src/youtube_product_crew/main.py` to add custom inputs for your agents and tasks
+- **Configure application settings** via `config/app_config.yaml` (timeouts, validation limits, logging, cache settings)
 
 ## Running the Project
 
@@ -101,9 +102,24 @@ This will open a Gradio interface where you can manage URLs, affiliate links, an
 
 ## Features
 
-### 🎨 Automated Image Generation (NEW!)
+### 💾 Research Result Caching
 
-The crew now automatically generates 8 professional product images using DALL-E 3!
+The system automatically caches research results to save API costs and improve performance.
+
+**Benefits:**
+- Reuses research results for the same product (no duplicate API calls)
+- Configurable cache expiration (default: 7 days)
+- Automatic cache management
+- Significant cost savings on repeated runs
+
+**Configuration:**
+- Enable/disable caching in `config/app_config.yaml`
+- Adjust cache duration and behavior
+- Cache is stored in `cache/` directory
+
+### 🎨 Automated Image Generation
+
+The crew automatically generates 8 professional product images using DALL-E 3!
 
 **What you get:**
 - 8 different product images (main shot, lifestyle, close-ups, different angles, etc.)

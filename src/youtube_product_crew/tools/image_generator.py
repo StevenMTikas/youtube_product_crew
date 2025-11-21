@@ -1,130 +1,163 @@
 """
 DALL-E image generation tool for creating product images.
 """
+
+# Standard library imports
 import os
 import re
+import sys
 from pathlib import Path
-from typing import List, Dict
+from typing import Any, Dict, List, Optional
+
+# Third-party imports
 import requests
-from openai import OpenAI
 from dotenv import load_dotenv
+from openai import APIError, OpenAI, RateLimitError, Timeout
+
+# Local application imports
+try:
+    from ..config_loader import get_config_value
+    from ..constants import (
+        DEFAULT_IMAGE_MODEL,
+        DEFAULT_IMAGE_QUALITY,
+        DEFAULT_IMAGE_SIZE,
+        ENV_OPENAI_API_KEY,
+        MAX_IMAGE_PROMPTS,
+        OUTPUT_FILE_IMAGE_PROMPTS,
+    )
+    from ..logging_config import get_logger
+    from ..utils import get_output_dir
+except ImportError:
+    # Fallback for direct script execution
+    sys.path.insert(0, str(Path(__file__).parent.parent))
+    from config_loader import get_config_value
+    from constants import (
+        DEFAULT_IMAGE_MODEL,
+        DEFAULT_IMAGE_QUALITY,
+        DEFAULT_IMAGE_SIZE,
+        ENV_OPENAI_API_KEY,
+        MAX_IMAGE_PROMPTS,
+        OUTPUT_FILE_IMAGE_PROMPTS,
+    )
+    from logging_config import get_logger
+    from utils import get_output_dir
 
 # Load environment variables from .env file
 load_dotenv()
 
-# Import utility function - will be imported when needed
-try:
-    from ..utils import get_output_dir
-except ImportError:
-    # Fallback for direct script execution
-    import sys
-    sys.path.insert(0, str(Path(__file__).parent.parent))
-    from utils import get_output_dir
+logger = get_logger(__name__)
 
 
 def sanitize_filename(text: str) -> str:
     """
     Sanitize text to create a valid filename.
-    
+
     Args:
         text: Text to sanitize
-        
+
     Returns:
         Sanitized filename-safe string
     """
     # Remove or replace invalid characters
-    text = re.sub(r'[<>:"/\\|?*]', '', text)
+    text = re.sub(r'[<>:"/\\|?*]', "", text)
     # Replace spaces with underscores
-    text = text.replace(' ', '_')
+    text = text.replace(" ", "_")
     # Remove multiple underscores
-    text = re.sub(r'_+', '_', text)
+    text = re.sub(r"_+", "_", text)
     # Limit length
-    return text[:100].strip('_')
+    return text[:100].strip("_")
 
 
 def extract_prompts_from_markdown(markdown_content: str) -> List[str]:
     """
     Extract image prompts from the markdown output.
-    
+
     Args:
         markdown_content: Content of the image_prompts.md file
-        
+
     Returns:
         List of extracted prompts
+        
+    Raises:
+        ValueError: When markdown content is empty or invalid.
     """
-    prompts = []
+    if not markdown_content or not markdown_content.strip():
+        logger.warning("Empty markdown content provided for prompt extraction")
+        return []
     
+    prompts = []
+
     # Try to find prompts in various formats
     # Look for numbered prompts or sections
-    lines = markdown_content.split('\n')
+    lines = markdown_content.split("\n")
     current_prompt = []
     in_prompt = False
-    
+
     for line in lines:
         line = line.strip()
-        
+
         # Check if this is a prompt header (e.g., "1.", "Prompt 1:", "## Prompt 1")
-        if re.match(r'^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*', line, re.IGNORECASE):
+        if re.match(r"^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*", line, re.IGNORECASE):
             # Save previous prompt if exists
             if current_prompt:
-                prompt_text = ' '.join(current_prompt).strip()
+                prompt_text = " ".join(current_prompt).strip()
                 if len(prompt_text) > 20:  # Only add substantial prompts
                     prompts.append(prompt_text)
                 current_prompt = []
-            
+
             # Start new prompt, remove the number/header
-            cleaned = re.sub(r'^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*', '', line, flags=re.IGNORECASE)
+            cleaned = re.sub(r"^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*", "", line, flags=re.IGNORECASE)
             if cleaned:
                 current_prompt.append(cleaned)
             in_prompt = True
-            
+
         elif in_prompt and line:
             # Continue building current prompt
             # Stop if we hit a new section or empty line followed by header
-            if line.startswith('#') or line.startswith('**') or line.startswith('---'):
+            if line.startswith("#") or line.startswith("**") or line.startswith("---"):
                 if current_prompt:
-                    prompt_text = ' '.join(current_prompt).strip()
+                    prompt_text = " ".join(current_prompt).strip()
                     if len(prompt_text) > 20:
                         prompts.append(prompt_text)
                     current_prompt = []
                 in_prompt = False
             else:
                 current_prompt.append(line)
-    
+
     # Add last prompt
     if current_prompt:
-        prompt_text = ' '.join(current_prompt).strip()
+        prompt_text = " ".join(current_prompt).strip()
         if len(prompt_text) > 20:
             prompts.append(prompt_text)
-    
+
     # If we didn't find prompts in structured format, try to split by double newlines
     if len(prompts) < 3:
         prompts = []
-        sections = markdown_content.split('\n\n')
+        sections = markdown_content.split("\n\n")
         for section in sections:
             section = section.strip()
             # Look for substantial text blocks that look like prompts
-            if len(section) > 50 and not section.startswith('#') and not section.startswith('**'):
+            if len(section) > 50 and not section.startswith("#") and not section.startswith("**"):
                 # Clean up the section
-                section = re.sub(r'^(Prompt\s+)?\d+[.:]?\s*', '', section, flags=re.IGNORECASE)
+                section = re.sub(r"^(Prompt\s+)?\d+[.:]?\s*", "", section, flags=re.IGNORECASE)
                 if len(section) > 20:
                     prompts.append(section)
-    
-    return prompts[:8]  # Return max 8 prompts
+
+    return prompts[:MAX_IMAGE_PROMPTS]
 
 
 def generate_images_from_prompts(
     product_name: str,
     prompts: List[str],
-    output_dir: str = None,
-    model: str = "dall-e-3",
-    size: str = "1024x1024",
-    quality: str = "standard",
-    start_index: int = 1
-) -> Dict[str, any]:
+    output_dir: Optional[str] = None,
+    model: str = DEFAULT_IMAGE_MODEL,
+    size: str = DEFAULT_IMAGE_SIZE,
+    quality: str = DEFAULT_IMAGE_QUALITY,
+    start_index: int = 1,
+) -> Dict[str, Any]:
     # Use absolute path from project root if not specified
     if output_dir is None:
-        output_dir = get_output_dir('images')
+        output_dir = get_output_dir("images")
     """
     Generate images using DALL-E based on prompts.
 
@@ -145,7 +178,7 @@ def generate_images_from_prompts(
     output_path.mkdir(parents=True, exist_ok=True)
 
     # Initialize OpenAI client (automatically uses OPENAI_API_KEY from environment)
-    api_key = os.getenv('OPENAI_API_KEY')
+    api_key = os.getenv(ENV_OPENAI_API_KEY)
     if not api_key:
         raise ValueError(
             "OPENAI_API_KEY not found in environment variables. "
@@ -153,79 +186,206 @@ def generate_images_from_prompts(
         )
 
     client = OpenAI(api_key=api_key)
-    
+
     # Sanitize product name for filenames
     safe_product_name = sanitize_filename(product_name)
-    
-    results = {
-        'success': [],
-        'failed': [],
-        'total_prompts': len(prompts),
-        'images_generated': 0
-    }
-    
+
+    results = {"success": [], "failed": [], "total_prompts": len(prompts), "images_generated": 0}
+
     for idx, prompt in enumerate(prompts, start_index):
         try:
-            print(f"Generating image {idx}/{start_index + len(prompts) - 1} for {product_name}...")
+            logger.info(
+                f"Generating image {idx}/{start_index + len(prompts) - 1} for {product_name}..."
+            )
 
             # Generate image with DALL-E
-            response = client.images.generate(
-                model=model,
-                prompt=prompt,
-                size=size,
-                quality=quality,
-                n=1
-            )
+            try:
+                # Get timeout from config, fallback to default
+                openai_timeout = get_config_value("api", "openai_timeout", 60)
+                response = client.images.generate(
+                    model=model, prompt=prompt, size=size, quality=quality, n=1, timeout=openai_timeout
+                )
+            except RateLimitError as e:
+                error_msg = f"OpenAI API rate limit exceeded: {e}"
+                logger.error(f"Rate limit error generating image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+            except Timeout as e:
+                error_msg = f"OpenAI API request timed out: {e}"
+                logger.error(f"Timeout error generating image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+            except APIError as e:
+                error_msg = f"OpenAI API error: {e}"
+                logger.error(f"API error generating image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+
+            # Validate response
+            if not response or not response.data or len(response.data) == 0:
+                error_msg = "OpenAI API returned empty response"
+                logger.error(f"Empty response from OpenAI API for image {idx}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
 
             # Get image URL
             image_url = response.data[0].url
+            if not image_url:
+                error_msg = "No image URL in OpenAI API response"
+                logger.error(f"No image URL in response for image {idx}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
 
-            # Download image
-            image_response = requests.get(image_url)
-            image_response.raise_for_status()
+            # Download image with error handling
+            try:
+                # Get timeout from config, fallback to default
+                download_timeout = get_config_value("api", "image_download_timeout", 30)
+                image_response = requests.get(image_url, timeout=download_timeout)
+                image_response.raise_for_status()
+            except requests.exceptions.Timeout as e:
+                error_msg = f"Timeout downloading image from URL: {e}"
+                logger.error(f"Timeout downloading image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+            except requests.exceptions.ConnectionError as e:
+                error_msg = f"Network error downloading image: {e}"
+                logger.error(f"Connection error downloading image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+            except requests.exceptions.HTTPError as e:
+                error_msg = f"HTTP error downloading image: {e.response.status_code} - {e}"
+                logger.error(f"HTTP error downloading image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+            except requests.exceptions.RequestException as e:
+                error_msg = f"Request error downloading image: {e}"
+                logger.error(f"Request error downloading image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
 
-            # Save image
+            # Save image with error handling
             filename = f"{safe_product_name}_{idx}.png"
             filepath = output_path / filename
-            
-            with open(filepath, 'wb') as f:
-                f.write(image_response.content)
-            
-            results['success'].append({
-                'index': idx,
-                'filename': filename,
-                'filepath': str(filepath),
-                'prompt': prompt[:100] + '...' if len(prompt) > 100 else prompt
-            })
-            results['images_generated'] += 1
-            
-            print(f"✅ Saved: {filename}")
-            
+
+            try:
+                with open(filepath, "wb") as f:
+                    f.write(image_response.content)
+            except PermissionError as e:
+                error_msg = f"Permission denied writing image file '{filepath}': {e}"
+                logger.error(f"Permission error saving image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+            except OSError as e:
+                error_msg = f"OS error writing image file '{filepath}': {e}"
+                logger.error(f"OS error saving image {idx}: {error_msg}")
+                results["failed"].append(
+                    {
+                        "index": idx,
+                        "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                        "error": error_msg,
+                    }
+                )
+                continue
+
+            results["success"].append(
+                {
+                    "index": idx,
+                    "filename": filename,
+                    "filepath": str(filepath),
+                    "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                }
+            )
+            results["images_generated"] += 1
+
+            logger.info(f"✅ Saved: {filename}")
+
         except Exception as e:
-            error_msg = str(e)
-            results['failed'].append({
-                'index': idx,
-                'prompt': prompt[:100] + '...' if len(prompt) > 100 else prompt,
-                'error': error_msg
-            })
-            print(f"❌ Failed to generate image {idx}: {error_msg}")
-    
+            error_msg = f"Unexpected error generating image {idx}: {e}"
+            logger.error(error_msg)
+            results["failed"].append(
+                {
+                    "index": idx,
+                    "prompt": prompt[:100] + "..." if len(prompt) > 100 else prompt,
+                    "error": error_msg,
+                }
+            )
+
     return results
 
 
 def generate_images_from_file(
     product_name: str,
-    prompts_file: str = None,
-    output_dir: str = None,
-    model: str = "dall-e-3",
-    size: str = "1024x1024",
-    quality: str = "standard"
-) -> Dict[str, any]:
+    prompts_file: Optional[str] = None,
+    output_dir: Optional[str] = None,
+    model: str = DEFAULT_IMAGE_MODEL,
+    size: str = DEFAULT_IMAGE_SIZE,
+    quality: str = DEFAULT_IMAGE_QUALITY,
+) -> Dict[str, Any]:
     # Use absolute paths from project root if not specified
     if prompts_file is None:
-        prompts_file = os.path.join(get_output_dir(), 'image_prompts.md')
+        prompts_file = str(Path(get_output_dir()) / OUTPUT_FILE_IMAGE_PROMPTS)
     if output_dir is None:
-        output_dir = get_output_dir('images')
+        output_dir = get_output_dir("images")
     """
     Generate images from a prompts markdown file.
     
@@ -240,33 +400,86 @@ def generate_images_from_file(
     Returns:
         Dictionary with generation results
     """
-    # Read prompts file
+    # Read prompts file with comprehensive error handling
     try:
-        with open(prompts_file, 'r', encoding='utf-8') as f:
+        with open(prompts_file, "r", encoding="utf-8") as f:
             markdown_content = f.read()
     except FileNotFoundError:
+        logger.error(f"Prompts file not found: {prompts_file}")
         return {
-            'success': [],
-            'failed': [],
-            'total_prompts': 0,
-            'images_generated': 0,
-            'error': f"Prompts file not found: {prompts_file}"
+            "success": [],
+            "failed": [],
+            "total_prompts": 0,
+            "images_generated": 0,
+            "error": f"Prompts file not found: {prompts_file}",
         }
-    
-    # Extract prompts
-    prompts = extract_prompts_from_markdown(markdown_content)
-    
+    except PermissionError as e:
+        error_msg = f"Permission denied reading prompts file '{prompts_file}': {e}"
+        logger.error(error_msg)
+        return {
+            "success": [],
+            "failed": [],
+            "total_prompts": 0,
+            "images_generated": 0,
+            "error": error_msg,
+        }
+    except UnicodeDecodeError as e:
+        error_msg = f"Unicode decode error reading prompts file '{prompts_file}': {e}"
+        logger.error(error_msg)
+        return {
+            "success": [],
+            "failed": [],
+            "total_prompts": 0,
+            "images_generated": 0,
+            "error": error_msg,
+        }
+    except OSError as e:
+        error_msg = f"OS error reading prompts file '{prompts_file}': {e}"
+        logger.error(error_msg)
+        return {
+            "success": [],
+            "failed": [],
+            "total_prompts": 0,
+            "images_generated": 0,
+            "error": error_msg,
+        }
+
+    # Extract prompts with error handling for malformed content
+    try:
+        prompts = extract_prompts_from_markdown(markdown_content)
+    except ValueError as e:
+        error_msg = f"Error extracting prompts from markdown: {e}"
+        logger.error(error_msg)
+        return {
+            "success": [],
+            "failed": [],
+            "total_prompts": 0,
+            "images_generated": 0,
+            "error": error_msg,
+        }
+    except Exception as e:
+        error_msg = f"Unexpected error parsing markdown content: {e}"
+        logger.error(error_msg)
+        return {
+            "success": [],
+            "failed": [],
+            "total_prompts": 0,
+            "images_generated": 0,
+            "error": error_msg,
+        }
+
     if not prompts:
+        logger.warning("No prompts found in the file")
         return {
-            'success': [],
-            'failed': [],
-            'total_prompts': 0,
-            'images_generated': 0,
-            'error': "No prompts found in the file"
+            "success": [],
+            "failed": [],
+            "total_prompts": 0,
+            "images_generated": 0,
+            "error": "No prompts found in the file",
         }
-    
-    print(f"Found {len(prompts)} prompts in {prompts_file}")
-    
+
+    logger.info(f"Found {len(prompts)} prompts in {prompts_file}")
+
     # Generate images
     return generate_images_from_prompts(
         product_name=product_name,
@@ -274,6 +487,5 @@ def generate_images_from_file(
         output_dir=output_dir,
         model=model,
         size=size,
-        quality=quality
+        quality=quality,
     )
-

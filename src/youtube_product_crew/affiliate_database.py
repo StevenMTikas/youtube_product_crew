@@ -1,17 +1,47 @@
 """
 Database models and utilities for affiliate links management.
 """
-from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean
-from datetime import datetime
-from typing import List, Optional
-import os
 
+# Standard library imports
+import os
+from datetime import datetime
+from pathlib import Path
+from typing import Any, List, Optional
+
+# Third-party imports
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text
+
+# Local application imports
 from .base_database import Base, BaseDBManager
+from .constants import AFFILIATE_DB_NAME
 
 
 class AffiliateLink(Base):
-    """Model for storing affiliate links."""
-    __tablename__ = 'affiliate_links'
+    """
+    SQLAlchemy model for storing affiliate links and product information.
+    
+    Represents an affiliate link associated with a product, including product details
+    and categorization. Used by the YouTube Product Crew to automatically include
+    affiliate links in generated YouTube descriptions.
+    
+    Attributes:
+        id: Primary key, unique integer identifier for the affiliate link record.
+        product_name: Name of the product. Required, maximum length 200 characters.
+            Used for searching and matching against product names in crew execution.
+        affiliate_url: The affiliate URL for the product. Required, maximum length
+            500 characters. This is the URL that will be included in YouTube descriptions.
+        product_description: Optional description of the product. Stored as Text
+            (unlimited length). Provides context about the product for the description writer.
+        category: Optional category for the product (e.g., "Electronics", "Home", "Tech").
+            Maximum length 100 characters. Used for organization and filtering.
+        is_active: Boolean flag indicating whether the affiliate link is currently active.
+            Defaults to True. Inactive links are typically hidden from searches.
+        created_at: Timestamp of when the record was created. Automatically set on creation.
+        updated_at: Timestamp of when the record was last updated. Automatically updated
+            on modification.
+    """
+
+    __tablename__ = "affiliate_links"
 
     id = Column(Integer, primary_key=True)
     product_name = Column(String(200), nullable=False)
@@ -22,28 +52,82 @@ class AffiliateLink(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
+        """
+        Return string representation of the AffiliateLink instance.
+        
+        Returns:
+            String representation showing ID, product name, and truncated URL.
+        """
         return f"<AffiliateLink(id={self.id}, product='{self.product_name}', url='{self.affiliate_url[:50]}...')>"
+
 
 class AffiliateDatabaseManager(BaseDBManager[AffiliateLink]):
     """Database manager for affiliate link operations."""
 
-    def __init__(self, database_url: str = None):
+    def __init__(self, database_url: Optional[str] = None) -> None:
+        """
+        Initialize the database manager for affiliate link operations.
+        
+        If no database URL is provided, creates a SQLite database in the
+        project root directory using the default affiliate database name.
+        
+        Args:
+            database_url: Optional SQLAlchemy database URL. If None, defaults
+                to a SQLite database at the project root.
+                
+        Raises:
+            PermissionError: When the database directory is not writable.
+            OSError: When there's an operating system error accessing the database path.
+        """
+        from .logging_config import get_logger
+        
+        logger = get_logger(__name__)
+        
         if database_url is None:
             # Default to SQLite database in the project root
-            db_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'affiliate_links.db')
+            db_path = Path(__file__).parent.parent / AFFILIATE_DB_NAME
+            
+            # Validate parent directory exists and is writable
+            parent_dir = db_path.parent
+            try:
+                if not parent_dir.exists():
+                    logger.warning(f"Database parent directory does not exist: {parent_dir}")
+                    logger.info(f"Attempting to create directory: {parent_dir}")
+                    parent_dir.mkdir(parents=True, exist_ok=True)
+                
+                # Check if parent directory is writable
+                if not os.access(parent_dir, os.W_OK):
+                    error_msg = f"Database parent directory is not writable: {parent_dir}"
+                    logger.error(error_msg)
+                    raise PermissionError(error_msg)
+                
+                logger.debug(f"Database will be created at: {db_path}")
+            except PermissionError:
+                # Re-raise permission errors
+                raise
+            except OSError as e:
+                error_msg = f"OS error accessing database directory '{parent_dir}': {e}"
+                logger.error(error_msg)
+                raise OSError(error_msg) from e
+            
             database_url = f"sqlite:///{db_path}"
 
         super().__init__(database_url, AffiliateLink)
 
-    def add_affiliate_link(self, product_name: str, affiliate_url: str,
-                          product_description: str = None, category: str = None) -> AffiliateLink:
+    def add_affiliate_link(
+        self,
+        product_name: str,
+        affiliate_url: str,
+        product_description: Optional[str] = None,
+        category: Optional[str] = None,
+    ) -> AffiliateLink:
         """Add a new affiliate link to the database."""
         return self.add(
             product_name=product_name.strip(),
             affiliate_url=affiliate_url.strip(),
             product_description=product_description.strip() if product_description else None,
-            category=category.strip() if category else None
+            category=category.strip() if category else None,
         )
 
     def get_affiliate_links(self, active_only: bool = True) -> List[AffiliateLink]:
@@ -54,7 +138,7 @@ class AffiliateDatabaseManager(BaseDBManager[AffiliateLink]):
         """Get a specific affiliate link by ID."""
         return self.get_by_id(link_id)
 
-    def update_affiliate_link(self, link_id: int, **kwargs) -> Optional[AffiliateLink]:
+    def update_affiliate_link(self, link_id: int, **kwargs: Any) -> Optional[AffiliateLink]:
         """Update an affiliate link in the database."""
         return self.update(link_id, **kwargs)
 
@@ -64,14 +148,17 @@ class AffiliateDatabaseManager(BaseDBManager[AffiliateLink]):
 
     def search_affiliate_links(self, search_term: str) -> List[AffiliateLink]:
         """Search affiliate links by product name, description, or category."""
-        return self.search(search_term, ['product_name', 'product_description', 'category'])
+        return self.search(search_term, ["product_name", "product_description", "category"])
 
     def get_affiliate_link_by_product(self, product_name: str) -> Optional[AffiliateLink]:
         """Get affiliate link for a specific product."""
         with self.get_session() as session:
-            result = session.query(AffiliateLink).filter(
-                AffiliateLink.product_name.ilike(f"%{product_name}%")
-            ).filter(AffiliateLink.is_active == True).first()
+            result = (
+                session.query(AffiliateLink)
+                .filter(AffiliateLink.product_name.ilike(f"%{product_name}%"))
+                .filter(AffiliateLink.is_active == True)
+                .first()
+            )
 
             if result:
                 session.expunge(result)
