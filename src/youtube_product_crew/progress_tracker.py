@@ -118,7 +118,11 @@ class ProgressTracker:
             current: Current task number (1-based).
             message: Custom progress message. If None, uses task name.
         """
-        if 1 <= current <= self.total_tasks:
+        if current < 1:
+            self.current_task = 0
+        elif current > self.total_tasks:
+            self.current_task = self.total_tasks
+        else:
             self.current_task = current
         
         task_name = None

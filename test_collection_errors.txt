@@ -1,0 +1,110 @@
+﻿
+collecting ... collected 576 items / 6 errors
+            Test BaseDBManager initialization with empty URL raises ValueError.
+            Test BaseDBManager initialization with whitespace URL raises ValueError.
+          <Function test_get_session_rolls_back_on_error>
+            Test that get_session rolls back on error.
+            Test add raises IntegrityError on duplicate unique constraint.
+          <Function test_get_cache_dir_permission_error>
+            Test handling of permission error.
+          <Function test_get_cache_dir_os_error>
+            Test handling of OS error.
+          <Function test_get_cached_research_permission_error>
+            Test handling of permission error reading cache.
+          <Function test_save_research_cache_permission_error>
+            Test handling of permission error saving cache.
+          <Function test_save_research_cache_os_error>
+            Test handling of OS error saving cache.
+          <Function test_clear_cache_permission_error>
+            Test handling of permission error clearing cache.
+            Test load_config with invalid YAML raises error.
+          <Function test_run_crew_for_product_file_not_found_error>
+            Test run_crew_for_product handles FileNotFoundError.
+          <Function test_run_crew_for_product_value_error>
+            Test run_crew_for_product handles ValueError.
+            Test add_url with duplicate URL raises IntegrityError.
+          <Function test_export_urls_to_json_permission_error>
+            Test handling of permission error.
+          <Function test_export_urls_to_json_os_error>
+            Test handling of OS error.
+          <Function test_export_output_files_permission_error>
+            Test handling of permission error.
+          <Function test_export_output_files_os_error>
+            Test handling of OS error.
+            Test launching GUI with permission denied error.
+          <Function test_launch_gui_with_unexpected_error>
+            Test launching GUI with unexpected error.
+          <Function test_run_crew_with_affiliate_link_add_error>
+          <Function test_run_crew_with_unexpected_error>
+            Test running crew with unexpected error.
+          <Function test_export_urls_json_with_error>
+            Test exporting URLs to JSON with error.
+          <Function test_export_urls_csv_with_error>
+            Test exporting URLs to CSV with error.
+          <Function test_export_affiliate_links_json_with_error>
+            Test exporting affiliate links to JSON with error.
+          <Function test_export_affiliate_links_csv_with_error>
+            Test exporting affiliate links to CSV with error.
+          <Function test_export_output_files_with_error>
+            Test exporting output files with error.
+          <Function test_add_with_database_error>
+            Test adding with database error.
+          <Function test_add_with_value_error>
+            Test adding with ValueError.
+          <Function test_get_with_database_error>
+            Test getting with database error.
+          <Function test_get_with_type_error>
+            Test getting with TypeError (invalid filter parameters).
+          <Function test_get_with_record_processing_error>
+            Test getting when processing a record raises an error.
+          <Function test_delete_with_database_error>
+            Test deleting with database error.
+          <Function test_get_relevant_urls_with_database_error>
+            Test getting relevant URLs with database error.
+          <Function test_setup_logging_error_level>
+            Test setup_logging with ERROR level.
+          <Function test_update_callback_type_error>
+            Test that update continues even if callback raises TypeError.
+          <Function test_set_progress_callback_type_error>
+            Test that set_progress continues even if callback raises TypeError.
+          <Function test_complete_callback_type_error>
+            Test that complete continues even if callback raises TypeError.
+          <Function test_get_output_dir_permission_error>
+            Test get_output_dir handles permission errors.
+        <Class TestFormatError>
+          Test cases for format_error() function.
+          <Function test_format_error_adds_prefix>
+            Test that format_error adds error prefix.
+          <Function test_format_error_empty_message>
+            Test format_error with empty message.
+          <Function test_format_error_special_characters>
+            Test format_error with special characters.
+          <Function test_format_error_performance>
+            Test performance of format_error.
+        valid inputs, invalid inputs, and error conditions.
+            Test custom field name in error message.
+            Test custom field name in error message.
+            Test custom field name in error message.
+=================================== ERRORS ====================================
+__________ ERROR collecting tests/youtube_product_crew/test_crew.py ___________
+E   IndentationError: expected an indented block after 'try' statement on line 448
+__________ ERROR collecting tests/youtube_product_crew/test_main.py ___________
+E   IndentationError: expected an indented block after 'try' statement on line 448
+_ ERROR collecting tests/youtube_product_crew/tools/test_affiliate_link_tool.py _
+E   IndentationError: expected an indented block after 'try' statement on line 448
+____ ERROR collecting tests/youtube_product_crew/tools/test_dalle_tool.py _____
+E   IndentationError: expected an indented block after 'try' statement on line 448
+__ ERROR collecting tests/youtube_product_crew/tools/test_image_generator.py __
+E   IndentationError: expected an indented block after 'try' statement on line 448
+_____ ERROR collecting tests/youtube_product_crew/tools/test_url_tool.py ______
+E   IndentationError: expected an indented block after 'try' statement on line 448
+ERROR tests/youtube_product_crew/test_crew.py
+ERROR tests/youtube_product_crew/test_main.py
+ERROR tests/youtube_product_crew/tools/test_affiliate_link_tool.py
+ERROR tests/youtube_product_crew/tools/test_dalle_tool.py
+ERROR tests/youtube_product_crew/tools/test_image_generator.py
+ERROR tests/youtube_product_crew/tools/test_url_tool.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 6 errors during collection !!!!!!!!!!!!!!!!!!!
+=================== 576 tests collected, 6 errors in 8.61s ====================
+
+

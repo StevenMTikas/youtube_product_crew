@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 # Third-party imports
 import requests
 from dotenv import load_dotenv
-from openai import APIError, OpenAI, RateLimitError, Timeout
+from openai import APIError, APITimeoutError, OpenAI, RateLimitError
 
 # Local application imports
 try:
@@ -94,54 +94,77 @@ def extract_prompts_from_markdown(markdown_content: str) -> List[str]:
     in_prompt = False
 
     for line in lines:
-        line = line.strip()
+        line_stripped = line.strip()
+        
+        # Skip empty lines when not in a prompt
+        if not line_stripped:
+            if in_prompt and current_prompt:
+                # Empty line might indicate end of current prompt
+                continue
+            else:
+                continue
 
         # Check if this is a prompt header (e.g., "1.", "Prompt 1:", "## Prompt 1")
-        if re.match(r"^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*", line, re.IGNORECASE):
+        if re.match(r"^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*", line_stripped, re.IGNORECASE):
             # Save previous prompt if exists
             if current_prompt:
                 prompt_text = " ".join(current_prompt).strip()
-                if len(prompt_text) > 20:  # Only add substantial prompts
+                if len(prompt_text) >= 10:  # Only add substantial prompts (minimum 10 chars)
                     prompts.append(prompt_text)
                 current_prompt = []
 
             # Start new prompt, remove the number/header
-            cleaned = re.sub(r"^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*", "", line, flags=re.IGNORECASE)
+            cleaned = re.sub(r"^(#{1,3}\s*)?(Prompt\s+)?\d+[.:]?\s*", "", line_stripped, flags=re.IGNORECASE)
             if cleaned:
                 current_prompt.append(cleaned)
             in_prompt = True
 
-        elif in_prompt and line:
+        elif in_prompt and line_stripped:
             # Continue building current prompt
-            # Stop if we hit a new section or empty line followed by header
-            if line.startswith("#") or line.startswith("**") or line.startswith("---"):
+            # Stop if we hit a new section marker
+            if line_stripped.startswith("#") and not re.match(r"^#{1,3}\s*(Prompt\s+)?\d+", line_stripped, re.IGNORECASE):
+                # Regular header (not a prompt header) - finish current prompt
                 if current_prompt:
                     prompt_text = " ".join(current_prompt).strip()
-                    if len(prompt_text) > 20:
+                    if len(prompt_text) >= 10:
+                        prompts.append(prompt_text)
+                    current_prompt = []
+                in_prompt = False
+            elif line_stripped.startswith("**") or line_stripped.startswith("---"):
+                # Section marker - finish current prompt
+                if current_prompt:
+                    prompt_text = " ".join(current_prompt).strip()
+                    if len(prompt_text) >= 10:
                         prompts.append(prompt_text)
                     current_prompt = []
                 in_prompt = False
             else:
-                current_prompt.append(line)
+                current_prompt.append(line_stripped)
 
     # Add last prompt
     if current_prompt:
         prompt_text = " ".join(current_prompt).strip()
-        if len(prompt_text) > 20:
+        if len(prompt_text) >= 10:
             prompts.append(prompt_text)
 
     # If we didn't find prompts in structured format, try to split by double newlines
-    if len(prompts) < 3:
-        prompts = []
+    if len(prompts) < 2:
+        # Only use fallback if we truly found no structured prompts
+        # (not if we found some but they were filtered out)
+        fallback_prompts = []
         sections = markdown_content.split("\n\n")
         for section in sections:
             section = section.strip()
             # Look for substantial text blocks that look like prompts
-            if len(section) > 50 and not section.startswith("#") and not section.startswith("**"):
-                # Clean up the section
+            # Lower threshold for double newline format (10 chars minimum)
+            if len(section) >= 10 and not section.startswith("#") and not section.startswith("**"):
+                # Clean up the section (remove any leading numbers)
                 section = re.sub(r"^(Prompt\s+)?\d+[.:]?\s*", "", section, flags=re.IGNORECASE)
-                if len(section) > 20:
-                    prompts.append(section)
+                if len(section) >= 10:
+                    fallback_prompts.append(section)
+        # Only use fallback if we found prompts there and didn't find any structured ones
+        if fallback_prompts and len(prompts) == 0:
+            prompts = fallback_prompts
 
     return prompts[:MAX_IMAGE_PROMPTS]
 
@@ -216,7 +239,7 @@ def generate_images_from_prompts(
                     }
                 )
                 continue
-            except Timeout as e:
+            except APITimeoutError as e:
                 error_msg = f"OpenAI API request timed out: {e}"
                 logger.error(f"Timeout error generating image {idx}: {error_msg}")
                 results["failed"].append(

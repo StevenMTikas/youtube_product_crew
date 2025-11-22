@@ -31,7 +31,7 @@ def generic_add_interface(
     Validates required fields, normalizes data (especially keywords), and
     calls the database manager's add method. Returns formatted success or
     error messages suitable for display in the GUI.
-    
+
     Args:
         db_manager: Database manager instance with an add method.
         add_method: Name of the add method on db_manager to call (e.g., "add_url").
@@ -53,7 +53,8 @@ def generic_add_interface(
     try:
         # Validate required fields
         for field in required_fields:
-            if not kwargs.get(field):
+            value = kwargs.get(field)
+            if not value or (isinstance(value, str) and not value.strip()):
                 field_display = field.replace("_", " ").title()
                 return format_error(f"{field_display} is required")
 
@@ -98,7 +99,7 @@ def generic_get_interface(
     Retrieves records from the database and formats them as a list of rows
     for display in a Gradio Dataframe. Each row is a list of string values
     corresponding to the display_fields.
-    
+
     Args:
         db_manager: Database manager instance with a get method.
         get_method: Name of the get method on db_manager to call (e.g., "get_urls").
@@ -178,7 +179,7 @@ def generic_search_interface(
     Searches records in the database using the provided search term and formats
     results for display. If the search term is empty and a fallback method is
     provided, calls the fallback method instead.
-    
+
     Args:
         db_manager: Database manager instance with search and get methods.
         search_method: Name of the search method on db_manager to call
@@ -242,7 +243,7 @@ def generic_update_interface(
     Validates the record ID, normalizes field values (especially keywords),
     and calls the database manager's update method. Returns formatted success
     or error messages suitable for display in the GUI.
-    
+
     Args:
         db_manager: Database manager instance with an update method.
         update_method: Name of the update method on db_manager to call
@@ -319,7 +320,7 @@ def generic_delete_interface(db_manager: Any, delete_method: str, id_value: str)
     
     Validates the record ID and calls the database manager's delete method.
     Returns formatted success or error messages suitable for display in the GUI.
-    
+
     Args:
         db_manager: Database manager instance with a delete method.
         delete_method: Name of the delete method on db_manager to call

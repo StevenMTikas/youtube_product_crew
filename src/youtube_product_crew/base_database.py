@@ -4,14 +4,13 @@ Base database manager with generic CRUD operations.
 
 # Standard library imports
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Generic, List, Optional, Type, TypeVar
 
 # Third-party imports
 from sqlalchemy import create_engine, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 # Local application imports
 from .logging_config import get_logger
@@ -106,11 +105,11 @@ class BaseDBManager(Generic[T]):
                 except IntegrityError as e:
                     logger.error(f"Database constraint violation while adding record: {e}")
                     session.rollback()
-                    raise IntegrityError(f"Database constraint violation: {e.orig}") from e
+                    raise
                 except SQLAlchemyError as e:
                     logger.error(f"SQLAlchemy error while adding record: {e}")
                     session.rollback()
-                    raise SQLAlchemyError(f"Database error while adding record: {e}") from e
+                    raise
         except (IntegrityError, SQLAlchemyError):
             # Re-raise SQLAlchemy errors
             raise
@@ -186,7 +185,7 @@ class BaseDBManager(Generic[T]):
 
                         # Update timestamp if available
                         if hasattr(record, "updated_at"):
-                            record.updated_at = datetime.utcnow()
+                            record.updated_at = datetime.now(UTC)
 
                         session.flush()
                         session.refresh(record)

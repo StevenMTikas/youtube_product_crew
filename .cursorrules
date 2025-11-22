@@ -99,6 +99,24 @@
 - Use constants for all configuration values
 - Document configuration options
 
+## Unit Testing
+- Test structure must mirror source code structure
+  - If source has `src/youtube_product_crew/database.py`, tests go in `tests/youtube_product_crew/test_database.py`
+  - Maintain the same directory hierarchy in `tests/` as in `src/`
+- All tests must be in the `tests/` directory
+- All new modules must include corresponding test modules
+- Test modules must include:
+  - **Edge cases**: Test boundary conditions, empty inputs, None values, invalid inputs, extreme values
+  - **Performance metrics**: Measure and assert execution time, memory usage, or operation counts for critical paths
+  - **Validation tests**: Test input validation, type checking, constraint enforcement, and error handling
+- Use pytest as the testing framework
+- Test file naming: `test_<module_name>.py` (e.g., `test_database.py` for `database.py`)
+- Test function naming: `test_<function_name>_<scenario>` (e.g., `test_add_url_with_valid_input`)
+- Use fixtures for common test data and setup/teardown
+- Aim for high test coverage (target: >80% for new code)
+- Mock external dependencies (APIs, databases, file system) in tests
+- Use descriptive test names that explain what is being tested
+
 ## Code Quality Tools
 - Ruff: Fast Python linter and formatter
 - Black: Code formatter (configured in pyproject.toml)

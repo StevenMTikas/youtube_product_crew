@@ -28,6 +28,13 @@ from .gui_affiliate_handlers import (
     update_affiliate_link_interface,
 )
 from .gui_crew_handlers import reset_form, run_crew_with_affiliate_link
+from .gui_export_handlers import (
+    export_affiliate_links_csv_interface,
+    export_affiliate_links_json_interface,
+    export_output_files_interface,
+    export_urls_csv_interface,
+    export_urls_json_interface,
+)
 from .gui_url_handlers import (
     add_url_interface,
     delete_url_interface,
@@ -60,6 +67,28 @@ def create_gradio_interface():
         gr.Markdown(
             "Manage URLs, social media profiles, and content for YouTube video descriptions."
         )
+
+        # Export Section
+        gr.Markdown("## 📥 Export Data")
+        gr.Markdown("*Export URLs, affiliate links, and research output files*")
+        
+        with gr.Row():
+            with gr.Column():
+                export_product_name = gr.Textbox(
+                    label="Product Name (Optional)",
+                    placeholder="Leave empty to export all output files",
+                    info="Filter output files by product name",
+                )
+                export_output_btn = gr.Button("📦 Export Output Files (ZIP)", variant="primary")
+                export_output_result = gr.Textbox(label="Export Result", interactive=False)
+        
+        export_output_btn.click(
+            fn=export_output_files_interface,
+            inputs=[export_product_name],
+            outputs=export_output_result,
+        )
+        
+        gr.Markdown("---")
 
         # Main sections
         gr.Markdown("## 🎬 YouTube Product Crew Management System")
@@ -145,6 +174,12 @@ def create_gradio_interface():
                         )
                         view_aff_btn = gr.Button("Refresh", variant="secondary")
                         search_aff_btn = gr.Button("Search", variant="secondary")
+                
+                with gr.Row():
+                    export_aff_json_btn = gr.Button("📥 Export to JSON", variant="secondary")
+                    export_aff_csv_btn = gr.Button("📥 Export to CSV", variant="secondary")
+                
+                export_aff_output = gr.Textbox(label="Export Result", interactive=False)
 
                 affiliate_links_table = gr.Dataframe(
                     headers=[
@@ -168,6 +203,18 @@ def create_gradio_interface():
                     fn=search_affiliate_links_interface,
                     inputs=[view_aff_search],
                     outputs=affiliate_links_table,
+                )
+                
+                export_aff_json_btn.click(
+                    fn=export_affiliate_links_json_interface,
+                    inputs=[],
+                    outputs=export_aff_output,
+                )
+                
+                export_aff_csv_btn.click(
+                    fn=export_affiliate_links_csv_interface,
+                    inputs=[],
+                    outputs=export_aff_output,
                 )
 
             # Update Affiliate Link Tab
@@ -282,6 +329,12 @@ def create_gradio_interface():
                             label="Search", placeholder="Search by title, keywords, or description"
                         )
                         search_btn = gr.Button("Search", variant="secondary")
+                
+                with gr.Row():
+                    export_urls_json_btn = gr.Button("📥 Export to JSON", variant="secondary")
+                    export_urls_csv_btn = gr.Button("📥 Export to CSV", variant="secondary")
+                
+                export_urls_output = gr.Textbox(label="Export Result", interactive=False)
 
                 urls_table = gr.Dataframe(
                     headers=["ID", "Title", "URL", "Type", "Keywords", "Description", "Status"],
@@ -295,6 +348,18 @@ def create_gradio_interface():
                 )
 
                 search_btn.click(fn=search_urls_interface, inputs=[search_term], outputs=urls_table)
+                
+                export_urls_json_btn.click(
+                    fn=export_urls_json_interface,
+                    inputs=[],
+                    outputs=export_urls_output,
+                )
+                
+                export_urls_csv_btn.click(
+                    fn=export_urls_csv_interface,
+                    inputs=[],
+                    outputs=export_urls_output,
+                )
 
             # Update URL Tab
             with gr.Tab("✏️ Update URL"):

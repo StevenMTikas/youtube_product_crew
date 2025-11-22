@@ -31,6 +31,7 @@ from .validation import (
     validate_description,
     validate_id,
     validate_keywords,
+    validate_product_name,
     validate_search_term,
     validate_title,
     validate_url,

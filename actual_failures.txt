@@ -1,0 +1,20 @@
+﻿
+FAILED tests/youtube_product_crew/test_affiliate_database.py::TestAffiliateLink::test_affiliate_link_creation
+FAILED 
+tests/youtube_product_crew/test_affiliate_database.py::TestAffiliateDatabaseManagerInit::test_init_with_default_url
+FAILED tests/youtube_product_crew/test_affiliate_database.py::TestAffiliateDatabaseManagerGetAffiliateLinks::test_get_a
+ffiliate_links_active_only
+FAILED tests/youtube_product_crew/test_affiliate_database.py::TestAffiliateDatabaseManagerGetAffiliateLinks::test_get_a
+ffiliate_links_including_inactive
+FAILED tests/youtube_product_crew/test_affiliate_database.py::TestAffiliateDatabaseManagerGetAffiliateLinkByProduct::te
+st_get_affiliate_link_by_product_inactive_link
+FAILED 
+tests/youtube_product_crew/test_base_database.py::TestBaseDBManagerAdd::test_add_with_duplicate_unique_constraint
+FAILED tests/youtube_product_crew/test_cache_manager.py::TestGetCacheKey::test_get_cache_key_whitespace_insensitive
+FAILED tests/youtube_product_crew/test_config_loader.py::TestLoadConfig::test_load_config_with_invalid_yaml
+FAILED tests/youtube_product_crew/test_config_loader.py::TestLoadConfig::test_load_config_with_nested_structure
+FAILED tests/youtube_product_crew/test_config_loader.py::TestGetConfigValue::test_get_config_value_existing_key
+FAILED tests/youtube_product_crew/test_crew_runner.py::TestSetupUnicodeHandling::test_setup_unicode_handling_windows
+========= 11 failed, 147 passed, 1831 warnings, 843 errors in 13.47s ==========
+
+

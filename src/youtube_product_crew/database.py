@@ -4,7 +4,7 @@ Database models and utilities for YouTube Product Crew URL management.
 
 # Standard library imports
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import List, Optional
 
@@ -50,8 +50,24 @@ class ContentURL(Base):
     content_type = Column(String(50), nullable=False)  # 'youtube', 'social', 'other'
     description = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+
+    def __init__(self, **kwargs) -> None:
+        """
+        Initialize a ContentURL instance with default values.
+        
+        Sets is_active to True by default if not provided, ensuring consistent
+        behavior when creating instances directly (outside of database sessions).
+        
+        Args:
+            **kwargs: Field values for the content URL.
+        """
+        # Set default value for is_active if not provided
+        if "is_active" not in kwargs:
+            kwargs["is_active"] = True
+        
+        super().__init__(**kwargs)
 
     def __repr__(self) -> str:
         """
@@ -124,15 +140,19 @@ class DatabaseManager(BaseDBManager[ContentURL]):
         keywords: Optional[str] = None,
         content_type: str = CONTENT_TYPE_OTHER,
         description: Optional[str] = None,
+        is_active: Optional[bool] = None,
     ) -> ContentURL:
         """Add a new URL to the database."""
-        return self.add(
-            url=url,
-            title=title,
-            keywords=keywords,
-            content_type=content_type,
-            description=description,
-        )
+        kwargs = {
+            "url": url,
+            "title": title,
+            "keywords": keywords,
+            "content_type": content_type,
+            "description": description,
+        }
+        if is_active is not None:
+            kwargs["is_active"] = is_active
+        return self.add(**kwargs)
 
     def get_urls(self, content_type: Optional[str] = None, active_only: bool = True) -> List[ContentURL]:
         """Get URLs from the database."""

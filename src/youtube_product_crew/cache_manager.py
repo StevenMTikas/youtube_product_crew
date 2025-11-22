@@ -9,6 +9,7 @@ same product instead of making expensive API calls.
 # Standard library imports
 import hashlib
 import json
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -29,13 +30,24 @@ def _normalize_product_name(product_name: str) -> str:
     """
     Normalize product name for consistent cache key generation.
     
+    Normalizes whitespace by collapsing multiple whitespace characters into
+    a single space, then converts to lowercase and replaces spaces/hyphens
+    with underscores. This ensures that "Product Name" and "  Product  Name  "
+    generate the same cache key.
+    
     Args:
         product_name: Product name to normalize.
         
     Returns:
-        Normalized product name (lowercase, stripped, spaces replaced with underscores).
+        Normalized product name (lowercase, stripped, whitespace normalized,
+        spaces and hyphens replaced with underscores).
     """
-    return product_name.strip().lower().replace(" ", "_").replace("-", "_")
+    # Strip leading/trailing whitespace
+    normalized = product_name.strip()
+    # Collapse multiple whitespace characters into a single space
+    normalized = re.sub(r"\s+", " ", normalized)
+    # Convert to lowercase and replace spaces/hyphens with underscores
+    return normalized.lower().replace(" ", "_").replace("-", "_")
 
 
 def _get_cache_key(product_name: str) -> str:

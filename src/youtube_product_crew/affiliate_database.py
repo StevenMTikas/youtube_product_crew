@@ -4,9 +4,9 @@ Database models and utilities for affiliate links management.
 
 # Standard library imports
 import os
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 # Third-party imports
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text
@@ -49,8 +49,30 @@ class AffiliateLink(Base):
     product_description = Column(Text, nullable=True)
     category = Column(String(100), nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+
+    def __init__(self, **kwargs: Any) -> None:
+        """
+        Initialize an AffiliateLink instance with default values.
+        
+        Sets is_active to True by default if not provided, ensuring consistent
+        behavior when creating instances directly (outside of database sessions).
+        
+        Args:
+            **kwargs: Field values for the affiliate link.
+        """
+        # Set default value for is_active if not provided
+        if "is_active" not in kwargs:
+            kwargs["is_active"] = True
+        
+        # Set default timestamps if not provided
+        if "created_at" not in kwargs:
+            kwargs["created_at"] = datetime.now(UTC)
+        if "updated_at" not in kwargs:
+            kwargs["updated_at"] = datetime.now(UTC)
+        
+        super().__init__(**kwargs)
 
     def __repr__(self) -> str:
         """
@@ -121,14 +143,35 @@ class AffiliateDatabaseManager(BaseDBManager[AffiliateLink]):
         affiliate_url: str,
         product_description: Optional[str] = None,
         category: Optional[str] = None,
+        is_active: Optional[bool] = None,
     ) -> AffiliateLink:
-        """Add a new affiliate link to the database."""
-        return self.add(
-            product_name=product_name.strip(),
-            affiliate_url=affiliate_url.strip(),
-            product_description=product_description.strip() if product_description else None,
-            category=category.strip() if category else None,
-        )
+        """
+        Add a new affiliate link to the database.
+        
+        Args:
+            product_name: Name of the product. Required.
+            affiliate_url: The affiliate URL for the product. Required.
+            product_description: Optional description of the product.
+            category: Optional category for the product.
+            is_active: Optional flag indicating whether the link is active.
+                Defaults to True if not provided.
+                
+        Returns:
+            The newly created AffiliateLink instance.
+        """
+        kwargs: Dict[str, Any] = {
+            "product_name": product_name.strip(),
+            "affiliate_url": affiliate_url.strip(),
+        }
+        
+        if product_description is not None:
+            kwargs["product_description"] = product_description.strip()
+        if category is not None:
+            kwargs["category"] = category.strip()
+        if is_active is not None:
+            kwargs["is_active"] = is_active
+        
+        return self.add(**kwargs)
 
     def get_affiliate_links(self, active_only: bool = True) -> List[AffiliateLink]:
         """Get affiliate links from the database."""
