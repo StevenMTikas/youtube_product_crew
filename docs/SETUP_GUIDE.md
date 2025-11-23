@@ -60,11 +60,16 @@ crewai install
 
 This installs:
 - crewai[tools] - Multi-agent framework
-- sqlalchemy - Database ORM
+- sqlalchemy[asyncio] - Database ORM with async toolkit
+- aiohttp - Async HTTP client for concurrent API calls
+- aiofiles - Async file I/O helper
+- asyncio - Event loop utilities for hybrid async workflows
+- asyncpg - Async PostgreSQL driver (future database support)
 - gradio - Web UI framework
 - pydantic - Data validation
 - openai - OpenAI API client
 - requests - HTTP library
+- python-dotenv - Environment variable loader
 
 ### 4. Set Up Environment Variables
 
@@ -267,16 +272,13 @@ After running, check the `output/` directory:
 
 ```
 output/
-├── openai_research.md             # OpenAI research
-├── deepseek_research.md           # DeepSeek research
-├── gemini_research.md             # Gemini research
-├── final_report.md                # Synthesized research
-├── script.md                      # YouTube script
-├── image_prompts.md               # Image prompts
-├── image_generation_report.md     # Image generation report
-├── keywords.md                    # SEO keywords
-├── title.md                       # Video title
-├── description.md                 # Video description
+├── background/
+│   ├── {product_name}_background.md   # Combined research, final report, image prompts & report
+│   └── {product_name}_deliverable.md  # Title, keywords, description, script
+├── script.md                      # YouTube script (removed after deliverable compilation)
+├── keywords.md                    # SEO keywords (removed after deliverable compilation)
+├── title.md                       # Video title (removed after deliverable compilation)
+├── description.md                 # Video description (removed after deliverable compilation)
 └── images/                        # Generated images
     ├── {product_name}_1.png
     ├── {product_name}_2.png

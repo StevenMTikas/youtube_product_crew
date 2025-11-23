@@ -10,12 +10,15 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # Third-party imports
+import aiofiles
+import aiohttp
 import requests
 from dotenv import load_dotenv
-from openai import APIError, APITimeoutError, OpenAI, RateLimitError
+from openai import APIError, APITimeoutError, AsyncOpenAI, OpenAI, RateLimitError
 
 # Local application imports
 try:
+    from ..async_utils import run_concurrent
     from ..config_loader import get_config_value
     from ..constants import (
         DEFAULT_IMAGE_MODEL,
@@ -30,6 +33,7 @@ try:
 except ImportError:
     # Fallback for direct script execution
     sys.path.insert(0, str(Path(__file__).parent.parent))
+    from async_utils import run_concurrent
     from config_loader import get_config_value
     from constants import (
         DEFAULT_IMAGE_MODEL,
@@ -512,3 +516,123 @@ def generate_images_from_file(
         size=size,
         quality=quality,
     )
+
+
+async def generate_single_image_async(
+    client: AsyncOpenAI,
+    prompt: str,
+    filepath: Path,
+    model: str,
+    size: str,
+    quality: str,
+) -> Dict[str, Any]:
+    """
+    Generate a single image asynchronously using the OpenAI Images API.
+
+    Args:
+        client: Async OpenAI client instance.
+        prompt: Image generation prompt.
+        filepath: Target file path for the image.
+        model: DALL-E model identifier.
+        size: Output image size.
+        quality: Output image quality parameter.
+
+    Returns:
+        Dictionary indicating success status and file path or error message.
+    """
+    try:
+        response = await client.images.generate(
+            model=model,
+            prompt=prompt,
+            size=size,
+            quality=quality,
+            n=1,
+        )
+
+        if not response or not response.data:
+            error_msg = "OpenAI API returned empty response"
+            logger.error(error_msg)
+            return {"success": False, "error": error_msg}
+
+        image_url = response.data[0].url
+        if not image_url:
+            error_msg = "No image URL in OpenAI API response"
+            logger.error(error_msg)
+            return {"success": False, "error": error_msg}
+
+        async with aiohttp.ClientSession() as session:
+            async with session.get(image_url) as resp:
+                if resp.status != 200:
+                    error_msg = f"HTTP error downloading image: {resp.status}"
+                    logger.error(error_msg)
+                    return {"success": False, "error": error_msg}
+                content = await resp.read()
+
+        output_path = filepath.parent
+        output_path.mkdir(parents=True, exist_ok=True)
+
+        async with aiofiles.open(filepath, "wb") as file_handle:
+            await file_handle.write(content)
+
+        return {"success": True, "filepath": str(filepath), "prompt": prompt}
+    except Exception as exc:
+        logger.error(f"Async image generation failed for prompt '{prompt[:30]}...': {exc}")
+        return {"success": False, "error": str(exc), "prompt": prompt}
+
+
+async def generate_images_from_prompts_async(
+    product_name: str,
+    prompts: List[str],
+    output_dir: str,
+    model: str = DEFAULT_IMAGE_MODEL,
+    size: str = DEFAULT_IMAGE_SIZE,
+    quality: str = DEFAULT_IMAGE_QUALITY,
+    max_concurrent: int = 3,
+) -> Dict[str, Any]:
+    """
+    Generate multiple images concurrently using asynchronous API calls.
+
+    Args:
+        product_name: Name of the product used for filenames.
+        prompts: Collection of prompts to render.
+        output_dir: Directory for saving generated images.
+        model: DALL-E model identifier.
+        size: Output image size.
+        quality: Output image quality parameter.
+        max_concurrent: Maximum number of parallel API calls.
+
+    Returns:
+        Dictionary summarizing generation success, failures, and counts.
+    """
+    api_key = os.getenv(ENV_OPENAI_API_KEY)
+    if not api_key:
+        error_msg = "OPENAI_API_KEY not found in environment variables"
+        logger.error(error_msg)
+        return {"success": [], "failed": [], "total_prompts": 0, "images_generated": 0, "error": error_msg}
+
+    if not prompts:
+        logger.warning("generate_images_from_prompts_async called with no prompts")
+        return {"success": [], "failed": [], "total_prompts": 0, "images_generated": 0}
+
+    async_client = AsyncOpenAI(api_key=api_key)
+    safe_name = sanitize_filename(product_name)
+
+    tasks = []
+    base_path = Path(output_dir)
+
+    for index, prompt in enumerate(prompts, start=1):
+        image_path = base_path / f"{safe_name}_{index}.png"
+        tasks.append(generate_single_image_async(async_client, prompt, image_path, model, size, quality))
+
+    results = await run_concurrent(tasks, max_concurrent=max_concurrent)
+
+    successes = [result for result in results if result.get("success")]
+    failures = [result for result in results if not result.get("success")]
+
+    return {
+        "success": successes,
+        "failed": failures,
+        "total_prompts": len(prompts),
+        "images_generated": len(successes),
+        "images_output_dir": str(base_path),
+    }

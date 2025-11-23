@@ -29,8 +29,16 @@ from .constants import (
     OUTPUT_FILE_OPENAI_RESEARCH,
 )
 from .logging_config import get_logger
-from .progress_tracker import ProgressTracker
-from .utils import get_output_dir
+from .progress_tracker import CREW_TASK_NAMES, ProgressTracker
+from .utils import (
+    cleanup_background_source_files,
+    cleanup_deliverable_source_files,
+    compile_background_file,
+    compile_deliverable_file,
+    ensure_background_filename,
+    ensure_deliverable_filename,
+    get_output_dir,
+)
 from .validation import validate_product_name
 
 # Load environment variables from .env file
@@ -38,6 +46,7 @@ env_path = Path(__file__).parent.parent.parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
 logger = get_logger(__name__)
+_UNICODE_CONFIGURED = False
 
 
 def setup_unicode_handling() -> None:
@@ -47,6 +56,10 @@ def setup_unicode_handling() -> None:
     Configures UTF-8 encoding for console output and locale settings.
     Failures are logged but do not prevent execution from continuing.
     """
+    global _UNICODE_CONFIGURED
+    if _UNICODE_CONFIGURED:
+        return
+
     # Windows-specific Unicode handling
     if platform.system() == "Windows":
         try:
@@ -69,8 +82,10 @@ def setup_unicode_handling() -> None:
 
     # Set UTF-8 encoding for stdout and stderr
     try:
-        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+        if hasattr(sys.stdout, "buffer"):
+            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+        if hasattr(sys.stderr, "buffer"):
+            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
         logger.debug("Successfully configured UTF-8 encoding for stdout and stderr")
     except Exception as e:
         logger.warning(f"Error configuring UTF-8 encoding for stdout/stderr: {e}")
@@ -94,6 +109,8 @@ def setup_unicode_handling() -> None:
     
     if not locale_set:
         logger.debug("Using system default locale (UTF-8 encoding may not be fully supported)")
+
+    _UNICODE_CONFIGURED = True
 
 
 def _restore_cached_files(cached_data: Dict[str, Any]) -> bool:
@@ -273,7 +290,7 @@ def run_crew_for_product(
         
         # Update progress as tasks complete (approximate tracking)
         if progress_tracker:
-            for i, task_name in enumerate(ProgressTracker.CREW_TASK_NAMES, start=1):
+            for i, task_name in enumerate(CREW_TASK_NAMES, start=1):
                 if i <= len(tasks):
                     progress_tracker.update(task_name=task_name)
         
@@ -285,6 +302,28 @@ def run_crew_for_product(
             if cache_research_tasks or cache_final_report:
                 logger.info("💾 Saving research results to cache...")
                 _save_research_files_to_cache(product_name.strip())
+
+        background_file_path = None
+        normalized_product_name = product_name.strip()
+
+        try:
+            background_file_path = compile_background_file(normalized_product_name)
+            background_file_path = ensure_background_filename(
+                normalized_product_name, background_file_path
+            )
+            cleanup_background_source_files()
+        except Exception as exc:
+            logger.warning(f"Failed to compile background insights file: {exc}")
+
+        deliverable_file_path = None
+        try:
+            deliverable_file_path = compile_deliverable_file(normalized_product_name)
+            deliverable_file_path = ensure_deliverable_filename(
+                normalized_product_name, deliverable_file_path
+            )
+            cleanup_deliverable_source_files()
+        except Exception as exc:
+            logger.warning(f"Failed to compile deliverable file: {exc}")
         
         if progress_tracker:
             progress_tracker.complete("All tasks completed!")
@@ -292,7 +331,12 @@ def run_crew_for_product(
         logger.info("Product Crew execution completed!")
         logger.info("All output files have been generated in the 'output/' folder")
 
-        return {"success": True, "message": "Crew execution completed successfully"}
+        return {
+            "success": True,
+            "message": "Crew execution completed successfully",
+            "background_file": str(background_file_path) if background_file_path else None,
+            "deliverable_file": str(deliverable_file_path) if deliverable_file_path else None,
+        }
 
     except FileNotFoundError as e:
         error_msg = str(e)

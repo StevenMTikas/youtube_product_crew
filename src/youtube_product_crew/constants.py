@@ -27,6 +27,8 @@ IMAGE_QUALITY_OPTIONS = ["standard", "hd"]
 # Database Constants
 DEFAULT_DB_NAME = "content_urls.db"
 AFFILIATE_DB_NAME = "affiliate_links.db"
+COST_DB_NAME = "api_costs.db"
+METRICS_DB_NAME = "execution_metrics.db"
 
 # Server Configuration
 DEFAULT_PORT = 7860
@@ -86,3 +88,24 @@ OUTPUT_FILE_TITLE = "title.md"
 OUTPUT_FILE_DESCRIPTION = "description.md"
 OUTPUT_FILE_IMAGE_PROMPTS = "image_prompts.md"
 OUTPUT_FILE_IMAGE_GENERATION_REPORT = "image_generation_report.md"
+
+# Background Compilation
+BACKGROUND_DIR = "background"
+BACKGROUND_FILE_SUFFIX = "_background.md"
+BACKGROUND_SECTIONS = [
+    ("openai_research", "OpenAI Research", OUTPUT_FILE_OPENAI_RESEARCH),
+    ("deepseek_research", "DeepSeek Research", OUTPUT_FILE_DEEPSEEK_RESEARCH),
+    ("gemini_research", "Gemini Research", OUTPUT_FILE_GEMINI_RESEARCH),
+    ("final_report", "Final Report", OUTPUT_FILE_FINAL_REPORT),
+    ("image_prompts", "Image Prompts", OUTPUT_FILE_IMAGE_PROMPTS),
+    ("image_generation_report", "Image Generation Report", OUTPUT_FILE_IMAGE_GENERATION_REPORT),
+]
+
+DELIVERABLE_DIR = "output"
+DELIVERABLE_FILE_SUFFIX = "_deliverable.md"
+DELIVERABLE_SECTIONS = [
+    ("title", "Title", OUTPUT_FILE_TITLE),
+    ("keywords", "Keywords", OUTPUT_FILE_KEYWORDS),
+    ("description", "Description", OUTPUT_FILE_DESCRIPTION),
+    ("script", "Script", OUTPUT_FILE_SCRIPT),
+]
