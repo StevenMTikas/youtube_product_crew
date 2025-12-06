@@ -10,6 +10,9 @@ coordinate a hybrid execution pipeline for the full crew workflow.
 import asyncio
 from typing import Any, Dict, Optional, Tuple
 
+# Third-party imports
+from crewai import Crew, Process
+
 # Local application imports
 from .logging_config import get_logger
 from .progress_tracker import ProgressTracker
@@ -26,6 +29,7 @@ from .utils import (
     ensure_deliverable_filename,
     get_output_dir,
     persist_background_sources,
+    persist_deliverable_sources,
 )
 
 logger = get_logger(__name__)
@@ -38,10 +42,13 @@ async def _run_task_async(
     progress_tracker: Optional[ProgressTracker] = None,
 ) -> Tuple[str, Any]:
     """
-    Execute a CrewAI task in a background thread to avoid blocking the loop.
+    Execute a CrewAI task in a background thread by creating a mini-crew.
+
+    CrewAI tasks must be executed as part of a Crew, so we create a single-task
+    crew for each task to enable parallel execution.
 
     Args:
-        task: CrewAI Task instance with an execute_sync method.
+        task: CrewAI Task instance to execute.
         task_name: Identifier for logging/progress tracking.
         product_name: Product name passed to the task input payload.
         progress_tracker: Optional tracker for UI updates.
@@ -54,11 +61,43 @@ async def _run_task_async(
     if progress_tracker:
         progress_tracker.update(task_name=f"Running {task_name}...")
 
-    result = await loop.run_in_executor(
-        None,
-        task.execute_sync,
-        {"product_name": product_name},
-    )
+    def execute_task() -> Any:
+        """Execute a single task by creating a mini-crew."""
+        # Create a mini-crew with just this task and its agent
+        mini_crew = Crew(
+            agents=[task.agent],
+            tasks=[task],
+            process=Process.sequential,
+            verbose=False,
+        )
+        # Execute the mini-crew
+        result = mini_crew.kickoff(inputs={"product_name": product_name})
+        # Extract the task output from the result
+        # CrewAI returns a CrewOutput object with tasks_output attribute
+        # Each task output has a .raw attribute containing the actual output
+        if hasattr(result, "tasks_output") and result.tasks_output:
+            task_output = result.tasks_output[0]
+            # Access the raw output from the task output object
+            if hasattr(task_output, "raw"):
+                return task_output.raw
+            elif hasattr(task_output, "output"):
+                return task_output.output
+            else:
+                # Fallback: return the task output object as string
+                return str(task_output)
+        elif isinstance(result, dict):
+            # Handle dict-based results (if CrewAI changes format)
+            if "tasks_output" in result and result["tasks_output"]:
+                task_output = result["tasks_output"][0]
+                if isinstance(task_output, dict) and "raw" in task_output:
+                    return task_output["raw"]
+                return task_output
+            return result
+        else:
+            # Fallback: return the result as-is
+            return str(result) if result else ""
+
+    result = await loop.run_in_executor(None, execute_task)
     return task_name, result
 
 
@@ -208,6 +247,9 @@ async def run_crew_hybrid(
     }
 
     persist_background_sources(background_sources)
+
+    # Persist deliverable sources before compilation
+    persist_deliverable_sources(content_results)
 
     normalized_product_name = product_name.strip()
     background_file: Optional[str] = None

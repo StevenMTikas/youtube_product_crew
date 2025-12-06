@@ -331,13 +331,7 @@ async def run_crew_with_affiliate_link_async(
             deliverable_file = result.get("deliverable_file")
             if deliverable_file:
                 result_messages.append(
-                    f"   • Final deliverable: {deliverable_file}"
-                )
-
-            deliverable_file = result.get("deliverable_file")
-            if deliverable_file:
-                result_messages.append(
-                    f"   • Final deliverable: {deliverable_file}"
+                    f"   • Deliverable content: {deliverable_file}"
                 )
 
             result_messages.append("\n🎬 Your YouTube content is ready!")

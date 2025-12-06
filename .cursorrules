@@ -132,4 +132,4 @@
 7. Log errors appropriately before handling
 8. Use explicit None checks for nullable values
 9. Write comments that explain why, not what
-10. Keep files under 500 lines (split if needed)
+10. Keep files under 500 lines (split if needed). 

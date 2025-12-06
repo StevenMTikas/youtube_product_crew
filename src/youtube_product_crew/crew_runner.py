@@ -83,9 +83,9 @@ def setup_unicode_handling() -> None:
     # Set UTF-8 encoding for stdout and stderr
     try:
         if hasattr(sys.stdout, "buffer"):
-            sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+        sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
         if hasattr(sys.stderr, "buffer"):
-            sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+        sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
         logger.debug("Successfully configured UTF-8 encoding for stdout and stderr")
     except Exception as e:
         logger.warning(f"Error configuring UTF-8 encoding for stdout/stderr: {e}")

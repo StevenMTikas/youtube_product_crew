@@ -36,7 +36,6 @@ from .gui_cost_handlers import (
 )
 from .gui_crew_handlers import (
     reset_form,
-    run_crew_with_affiliate_link,
     run_crew_with_affiliate_link_async,
 )
 from .gui_export_handlers import (
