@@ -4,8 +4,7 @@ Tests for async crew execution helpers.
 
 # Standard library imports
 from pathlib import Path
-from typing import Dict
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 # Third-party imports
 import pytest
@@ -20,15 +19,19 @@ class _StubTask:
     def __init__(self, name: str) -> None:
         self.name = name
 
-    def execute_sync(self, inputs: Dict[str, str]) -> str:
-        """Return deterministic output for testing."""
-        return f"{self.name} result for {inputs.get('product_name', '')}"
-
 
 @pytest.mark.asyncio
 async def test_run_research_agents_parallel_returns_expected_map() -> None:
     """Ensure run_research_agents_parallel executes all research tasks."""
-    with patch("youtube_product_crew.crew.YoutubeProductCrew") as mock_crew:
+
+    async def fake_run_task_async(task, task_name, product_name, progress_tracker=None):
+        """Mock _run_task_async to return deterministic output per task."""
+        return task_name, f"{task_name} result for {product_name}"
+
+    with patch("youtube_product_crew.crew.YoutubeProductCrew") as mock_crew, patch(
+        "youtube_product_crew.async_crew_runner._run_task_async",
+        side_effect=fake_run_task_async,
+    ):
         crew_instance = mock_crew.return_value
         crew_instance.openai_research.return_value = _StubTask("openai_research")
         crew_instance.deepseek_research.return_value = _StubTask("deepseek_research")
