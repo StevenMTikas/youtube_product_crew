@@ -18,7 +18,7 @@ The system stores URLs with the following fields:
 | `url` | String | The actual URL | ✅ Yes |
 | `title` | String | Descriptive title | ✅ Yes |
 | `keywords` | String | Comma-separated keywords | No |
-| `content_type` | String | Type of content (youtube, article, etc.) | No |
+| `content_type` | String | Type of content: `youtube`, `social`, or `other` | Yes (defaults to `other`) |
 | `description` | Text | Detailed description | No |
 | `is_active` | Boolean | Active/inactive status | Auto (True) |
 | `created_at` | DateTime | Creation timestamp | Auto |
@@ -46,7 +46,7 @@ The GUI provides tabs for all URL operations:
 - **URL** (required) - The full URL
 - **Title** (required) - Descriptive title
 - **Keywords** - Comma-separated keywords (auto-normalized)
-- **Content Type** - Select from dropdown (youtube, article, blog, video, other)
+- **Content Type** - Select from dropdown (youtube, social, other)
 - **Description** - Optional detailed description
 
 **Example:**
@@ -63,7 +63,7 @@ Description: Comprehensive review of Amazon Fire TV features
 **Tab:** "View URLs"
 
 **Features:**
-- Filter by content type (all, youtube, article, blog, video, other)
+- Filter by content type (all, youtube, social, other)
 - Click "Refresh" to reload data
 - View all URL details in table format
 
@@ -244,12 +244,11 @@ This adds sample YouTube URLs for testing.
 
 ### 3. Specify Content Type
 
-Always select the appropriate content type:
+Always select the appropriate content type. Only three values are accepted
+(enforced by `validate_content_type()`):
 - **youtube** - YouTube videos
-- **article** - Written articles
-- **blog** - Blog posts
-- **video** - Other video platforms
-- **other** - Anything else
+- **social** - Social media posts/profiles
+- **other** - Anything else (default)
 
 ### 4. Add Descriptions
 
@@ -336,15 +335,15 @@ if not existing:
 
 ```sql
 CREATE TABLE content_urls (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    url VARCHAR NOT NULL,
-    title VARCHAR NOT NULL,
-    keywords VARCHAR,
-    content_type VARCHAR,
+    id INTEGER PRIMARY KEY,
+    url VARCHAR(500) NOT NULL UNIQUE,
+    title VARCHAR(200) NOT NULL,
+    keywords TEXT,
+    content_type VARCHAR(50) NOT NULL,  -- 'youtube', 'social', or 'other'
     description TEXT,
     is_active BOOLEAN DEFAULT 1,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME,
+    updated_at DATETIME
 );
 ```
 
@@ -356,8 +355,8 @@ CREATE TABLE content_urls (
 
 ```python
 class DatabaseManager(BaseDBManager[ContentURL]):
-    def add_url(url, title, keywords=None, content_type=None, description=None) -> ContentURL
-    def get_urls(active_only=True, content_type=None) -> List[ContentURL]
+    def add_url(url, title, keywords=None, content_type="other", description=None, is_active=None) -> ContentURL
+    def get_urls(content_type=None, active_only=True) -> List[ContentURL]
     def get_url_by_id(url_id: int) -> Optional[ContentURL]
     def update_url(url_id: int, **kwargs) -> Optional[ContentURL]
     def delete_url(url_id: int) -> bool

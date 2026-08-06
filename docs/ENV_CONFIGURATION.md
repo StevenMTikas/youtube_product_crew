@@ -20,42 +20,35 @@ youtube_product_crew/
 
 ## Current Configuration
 
-Your `.env` file is already configured with the following API keys:
+Supported API keys, and what actually consumes them in this codebase today:
 
-### ✅ OpenAI API Key
+### OpenAI API Key
 - **Variable:** `OPENAI_API_KEY`
-- **Status:** ✅ Configured
 - **Used for:**
-  - AI agents (GPT-4, GPT-4o-mini)
-  - DALL-E image generation
-  - Text generation tasks
+  - `openai_research_agent` (model: `openai/gpt-4o-mini`, set in `agents.yaml`)
+  - DALL-E image generation (`tools/image_generator.py`, `tools/dalle_tool.py` read this
+    explicitly via `constants.ENV_OPENAI_API_KEY`)
 
-### ✅ Google API Key
+### Google API Key
 - **Variable:** `GOOGLE_API_KEY`
-- **Status:** ✅ Configured
 - **Used for:**
-  - Gemini research agent
-  - Google AI services
+  - `gemini_research_agent` (model: `gemini-2.5-flash`, set in `agents.yaml`)
+  - This is not read explicitly anywhere in this codebase; it's consumed automatically
+    by CrewAI/LiteLLM based on the agent's configured model provider.
 
-### ✅ DeepSeek API Key
+### DeepSeek API Key
 - **Variable:** `DEEPSEEK_API_KEY`
-- **Status:** ✅ Configured
 - **Used for:**
-  - DeepSeek research agent
+  - `deepseek_research_agent` (model: `deepseek-chat`, set in `agents.yaml`)
+  - Same as above: consumed automatically by CrewAI/LiteLLM, not read explicitly in
+    this codebase.
 
-### ✅ Serper API Key
-- **Variable:** `SERPER_API_KEY`
-- **Status:** ✅ Configured
-- **Used for:**
-  - Web search functionality
-  - Research tools
+### Serper API Key and ElevenLabs API Key
 
-### ✅ ElevenLabs API Key
-- **Variable:** `ELEVENLABS_API_KEY`
-- **Status:** ✅ Configured
-- **Used for:**
-  - Text-to-speech (if implemented)
-  - Voice generation
+`SERPER_API_KEY` and `ELEVENLABS_API_KEY` are **not referenced anywhere in this
+codebase** (no web-search tool, no text-to-speech/voice integration exists). If your
+`.env` file has these set, they are currently unused by the application. Remove them or
+leave them - either way they have no effect on crew behavior today.
 
 ---
 
@@ -111,31 +104,13 @@ client = OpenAI(api_key=api_key)
 
 ### Verification
 
-To verify your API key is loaded correctly:
-
-```bash
-python test_api_key.py
-```
-
-**Expected output:**
-```
-✅ OpenAI API key loaded successfully!
-   Key: sk-proj-wB...VJAA
-   Length: 164 characters
-✅ OpenAI client initialized successfully!
-
-🎨 DALL-E is ready to generate images!
-```
+There is no standalone `test_api_key.py` script in this project. To verify your API key
+is loaded correctly, run the check directly in Python (see "Test in Python" below), or
+launch the GUI / crew and watch the logs for an `OPENAI_API_KEY not found` error.
 
 ---
 
 ## Testing API Keys
-
-### Test OpenAI API Key
-
-```bash
-python test_api_key.py
-```
 
 ### Test in Python
 
@@ -248,8 +223,12 @@ To add a new API key:
    - Check for extra spaces or newlines
 
 2. **Test key directly:**
-   ```bash
-   python test_api_key.py
+   ```python
+   import os
+   from dotenv import load_dotenv
+
+   load_dotenv()
+   print(bool(os.getenv('OPENAI_API_KEY')))
    ```
 
 3. **Get new key:**
@@ -284,10 +263,11 @@ pip install python-dotenv
 |----------|----------|---------|
 | `GOOGLE_API_KEY` | ⚠️ Optional | Gemini agent |
 | `DEEPSEEK_API_KEY` | ⚠️ Optional | DeepSeek agent |
-| `SERPER_API_KEY` | ⚠️ Optional | Web search |
-| `ELEVENLABS_API_KEY` | ⚠️ Optional | Voice generation |
 
-**Note:** The crew can run with just `OPENAI_API_KEY`, but some agents may be disabled.
+**Note:** The crew can run with just `OPENAI_API_KEY`, but the DeepSeek and Gemini
+research agents will fail without their respective keys. `SERPER_API_KEY` and
+`ELEVENLABS_API_KEY` are not used by any code in this project (see above) and do not
+need to be set.
 
 ---
 
@@ -310,15 +290,8 @@ pip install python-dotenv
    - Cost: Pay-as-you-go
    - Used for: DeepSeek models
 
-4. **Serper (Optional)**
-   - URL: https://serper.dev/
-   - Cost: Free tier available
-   - Used for: Web search
-
-5. **ElevenLabs (Optional)**
-   - URL: https://elevenlabs.io/
-   - Cost: Free tier available
-   - Used for: Voice generation
+Serper and ElevenLabs are **not integrated into this project** - there's no need to
+obtain keys for them.
 
 ---
 
@@ -345,17 +318,11 @@ Most platforms allow you to set spending limits:
 # OpenAI API (Required)
 OPENAI_API_KEY=sk-proj-your-key-here
 
-# Google AI (Optional)
+# Google AI (Optional - needed for the Gemini research agent)
 GOOGLE_API_KEY=your-google-key-here
 
-# DeepSeek (Optional)
+# DeepSeek (Optional - needed for the DeepSeek research agent)
 DEEPSEEK_API_KEY=sk-your-deepseek-key-here
-
-# Serper (Optional)
-SERPER_API_KEY=your-serper-key-here
-
-# ElevenLabs (Optional)
-ELEVENLABS_API_KEY=your-elevenlabs-key-here
 ```
 
 ---
@@ -366,7 +333,7 @@ Before running the crew:
 
 - [ ] `.env` file exists in project root
 - [ ] `OPENAI_API_KEY` is set
-- [ ] API key is valid (test with `test_api_key.py`)
+- [ ] API key is valid (see "Test in Python" above)
 - [ ] `python-dotenv` is installed
 - [ ] No extra spaces in API keys
 - [ ] `.env` is in `.gitignore`
@@ -381,11 +348,6 @@ Before running the crew:
 - All API keys are set
 - DALL-E is ready to use
 - Environment loading is automatic
-
-**Test it:**
-```bash
-python test_api_key.py
-```
 
 **Run the crew:**
 ```bash

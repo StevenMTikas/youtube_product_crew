@@ -58,18 +58,20 @@ uv sync
 crewai install
 ```
 
-This installs:
+`uv sync` installs the dependencies declared in `pyproject.toml`:
 - crewai[tools] - Multi-agent framework
-- sqlalchemy[asyncio] - Database ORM with async toolkit
-- aiohttp - Async HTTP client for concurrent API calls
-- aiofiles - Async file I/O helper
-- asyncio - Event loop utilities for hybrid async workflows
-- asyncpg - Async PostgreSQL driver (future database support)
+- sqlalchemy - Database ORM
 - gradio - Web UI framework
 - pydantic - Data validation
 - openai - OpenAI API client
 - requests - HTTP library
 - python-dotenv - Environment variable loader
+
+`requirements.txt` (a separate manifest, used for non-uv/pip-based installs, e.g. some
+deployment targets) additionally lists `aiofiles`, `aiohttp`, and `sqlalchemy[asyncio]`
+for the async crew-execution pipeline. There is no `asyncpg` dependency anywhere in this
+project (checked `pyproject.toml`, `requirements.txt`, and `uv.lock`) — SQLite is the
+only database backend actually used.
 
 ### 4. Set Up Environment Variables
 
@@ -149,11 +151,11 @@ Edit `src/youtube_product_crew/config/agents.yaml` to customize agents:
 ```yaml
 openai_research_agent:
   role: >
-    Product Research Specialist
+    OpenAI Technical Research Analyst
   goal: >
-    Research {product_name} thoroughly...
+    Conduct in-depth technical research on {product_name}...
   backstory: >
-    You are an expert researcher...
+    You are an OpenAI-powered product research analyst...
   model: openai/gpt-4o-mini
 ```
 
@@ -184,6 +186,38 @@ image_generation_task:
     - quality: standard      # or hd
 ```
 
+### App-Level Configuration
+
+`config/app_config.yaml` (at the project root - **not** the same file as
+`src/youtube_product_crew/config/agents.yaml`/`tasks.yaml` above) holds runtime
+settings that aren't specific to any one agent or task:
+
+```yaml
+api:
+  openai_timeout: 60
+  image_download_timeout: 30
+image_generation:
+  default_model: "dall-e-3"
+  default_size: "1024x1024"
+  default_quality: "standard"
+  max_prompts: 8
+database:
+  default_db_name: "content_urls.db"
+  affiliate_db_name: "affiliate_links.db"
+server:
+  default_port: 7860
+validation:
+  max_search_results: 100
+  max_title_length: 200
+  # ...and other length/limit settings
+cache:
+  enabled: true
+  duration_hours: 168   # 7 days
+```
+
+Edit this file to change timeouts, validation limits, server port, or caching behavior
+without touching code.
+
 ---
 
 ## Directory Structure
@@ -198,13 +232,16 @@ youtube_product_crew/
 │   ├── AFFILIATE_LINK_MANAGEMENT.md
 │   ├── DALLE_IMAGE_GENERATION.md
 │   └── ...
+├── config/
+│   └── app_config.yaml            # App-level settings: timeouts, validation limits,
+│                                   # cache, image generation defaults, server, paths
 ├── src/
 │   ├── content_urls.db            # URL database
 │   ├── affiliate_links.db         # Affiliate link database
 │   └── youtube_product_crew/
 │       ├── config/
-│       │   ├── agents.yaml
-│       │   └── tasks.yaml
+│       │   ├── agents.yaml        # CrewAI agent definitions (different from config/app_config.yaml above)
+│       │   └── tasks.yaml         # CrewAI task definitions
 │       ├── tools/
 │       │   ├── image_generator.py
 │       │   └── dalle_tool.py
@@ -213,11 +250,12 @@ youtube_product_crew/
 │       ├── affiliate_database.py
 │       ├── gui.py
 │       └── main.py
-├── output/                        # Generated content
-│   └── images/                    # Generated images
-├── .env                           # Environment variables
-├── pyproject.toml                 # Dependencies
-├── setup.py                       # Setup script
+├── background/                     # Compiled background files (GUI runs only)
+├── output/                         # Generated content
+│   └── images/                     # Generated images
+├── .env                            # Environment variables
+├── pyproject.toml                  # Dependencies
+├── setup.py                        # Setup script
 └── README.md
 ```
 
@@ -235,14 +273,23 @@ uv run youtube_product_crew
 crewai run
 ```
 
+**Note:** This path calls the crew directly (`YoutubeProductCrew(...).crew().kickoff()`)
+and leaves the original flat output files (`openai_research.md`, `script.md`, etc.) in
+`output/` — see "Output Files" below.
+
 ### Option 2: Run via GUI
 
 ```bash
 # Launch GUI
 uv run gui
 
-# Then use "Run Product Crew & Add Affiliate Link" tab
+# Then in the "🎬 YouTube Product Crew Management System" section, fill in the
+# product name and affiliate URL and click "🚀 Run Product Crew & Add Affiliate Link"
 ```
+
+**Note:** The GUI path additionally compiles the per-file outputs into two consolidated
+files (`background/{product}_background.md` and `output/{product}_deliverable.md`) and
+deletes the individual source files afterward — see "Output Files" below.
 
 ### What Happens
 
@@ -252,13 +299,13 @@ uv run gui
    - Gemini agent researches product
    - Research manager synthesizes findings
 
-2. **Content Creation Phase**
+2. **Content Creation Phase** (CLI path runs these sequentially in this order)
    - Script writer creates YouTube script
-   - Image prompt generator creates 8 prompts
-   - **Image generator creates 8 images** (NEW!)
    - SEO specialist creates keywords
    - Title writer creates video title
-   - Description writer creates description
+   - Description writer creates description (includes affiliate link + relevant URLs)
+   - Image prompt generator creates 8 prompts
+   - Image generator creates 8 images using DALL-E
 
 3. **Output**
    - All files saved to `output/` directory
@@ -268,22 +315,50 @@ uv run gui
 
 ## Output Files
 
-After running, check the `output/` directory:
+What ends up in `output/` (and `background/`) depends on which path you used to run the crew:
+
+### CLI Path (`uv run youtube_product_crew` / `crewai run`)
+
+This calls `crew().kickoff()` directly and leaves the original flat files in place:
 
 ```
 output/
-├── background/
-│   ├── {product_name}_background.md   # Combined research, final report, image prompts & report
-│   └── {product_name}_deliverable.md  # Title, keywords, description, script
-├── script.md                      # YouTube script (removed after deliverable compilation)
-├── keywords.md                    # SEO keywords (removed after deliverable compilation)
-├── title.md                       # Video title (removed after deliverable compilation)
-├── description.md                 # Video description (removed after deliverable compilation)
+├── openai_research.md
+├── deepseek_research.md
+├── gemini_research.md
+├── final_report.md
+├── script.md
+├── keywords.md
+├── title.md
+├── description.md
+├── image_prompts.md
+├── image_generation_report.md
 └── images/                        # Generated images
     ├── {product_name}_1.png
     ├── {product_name}_2.png
     └── ... (8 total)
 ```
+
+### GUI Path (`uv run gui` → "Run Product Crew & Add Affiliate Link")
+
+The GUI path (`crew_runner.run_crew_for_product()` / `async_crew_runner.run_crew_hybrid()`)
+additionally compiles the per-file outputs into two consolidated files and then **deletes**
+the individual source files listed above (`openai_research.md`, `script.md`, etc.):
+
+```
+background/                                    # Top-level dir, sibling of output/
+└── {product_slug}_background.md               # Research + final report + image prompts + image report
+
+output/
+├── {product_slug}_deliverable.md               # Title + keywords + description + script
+└── images/                                     # Generated images (NOT deleted)
+    ├── {product_name}_1.png
+    ├── {product_name}_2.png
+    └── ... (8 total)
+```
+
+`{product_slug}` is the product name lowercased with non-alphanumeric characters
+collapsed to underscores (e.g. "Amazon Fire TV" → `amazon_fire_tv`).
 
 ---
 

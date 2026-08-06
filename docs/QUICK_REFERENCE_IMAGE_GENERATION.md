@@ -50,16 +50,22 @@ output/images/{product_name}_8.png
 ```
 output/
 ├── images/
-│   ├── {product_name}_1.png  ← NEW!
-│   ├── {product_name}_2.png  ← NEW!
+│   ├── {product_name}_1.png
+│   ├── {product_name}_2.png
 │   └── ... (8 total)
 ├── image_prompts.md
-├── image_generation_report.md  ← NEW!
+├── image_generation_report.md
 ├── script.md
 ├── keywords.md
 ├── title.md
 └── description.md
 ```
+
+**Note:** This flat layout is what you get from the CLI path (`uv run youtube_product_crew`).
+If you run via the GUI, the markdown files above are compiled into
+`background/{product_slug}_background.md` and `output/{product_slug}_deliverable.md`
+and then deleted — only those two files plus `output/images/` remain. See
+[Setup Guide](SETUP_GUIDE.md#output-files).
 
 ---
 

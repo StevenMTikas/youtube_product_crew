@@ -2,7 +2,9 @@
 
 ## Overview
 
-The YouTube Product Crew includes a comprehensive Gradio-based web interface for managing URLs, affiliate links, and running the crew.
+The YouTube Product Crew includes a comprehensive Gradio-based web interface for running
+the crew, managing URLs and affiliate links, tracking performance metrics and API costs,
+and exporting data.
 
 ---
 
@@ -12,55 +14,167 @@ The YouTube Product Crew includes a comprehensive Gradio-based web interface for
 uv run gui
 ```
 
-The GUI will open in your default web browser at `http://localhost:7860` (or another available port).
+The GUI will open in your default web browser at `http://localhost:7860` (or another
+available port, or the port set by the `PORT` environment variable).
 
 ---
 
 ## Interface Overview
 
-The GUI is organized into tabs for different functions:
+The GUI is a single page organized into six collapsible accordion sections. The first
+section is expanded by default; the rest are collapsed until you click them open.
 
-### URL Management Tabs
-1. **Add URL** - Add new content URLs
-2. **View URLs** - Browse all URLs
-3. **Search URLs** - Search for specific URLs
-4. **Update URL** - Modify existing URLs
-5. **Delete URL** - Remove URLs
+1. **🎬 YouTube Product Crew Management System** (open by default) - Run the crew and
+   add an affiliate link in one step
+2. **⚡ Performance Metrics** (collapsed) - 7 sub-tabs for execution timing and success
+   rate data
+3. **💰 API Cost Tracking** (collapsed) - 6 sub-tabs for per-execution and monthly API
+   cost data
+4. **📝 Content URL Management** (collapsed) - 5 sub-tabs for URL CRUD operations
+5. **💰 Manage Existing Affiliate Links** (collapsed) - 3 sub-tabs for viewing/updating/
+   deleting affiliate links (adding a new one happens in section 1, see below)
+6. **📥 Export Data** (collapsed) - Export output files as a ZIP
 
-### Affiliate Link Management Tabs
-6. **Add Affiliate Link** - Add new affiliate links
-7. **View Affiliate Links** - Browse all links
-8. **Search Affiliate Links** - Search for specific links
-9. **Update Affiliate Link** - Modify existing links
-10. **Delete Affiliate Link** - Remove links
-
-### Crew Execution Tab
-11. **Run Product Crew & Add Affiliate Link** - Run the crew with affiliate link
+There is no separate "Add Affiliate Link" tab: affiliate links are created as a side
+effect of running the crew in section 1.
 
 ---
 
-## URL Management
+## 1. YouTube Product Crew Management System
 
-### Add URL Tab
+**Purpose:** Run the crew for a product and save its affiliate link in the same step
+
+**Fields:**
+- **Product Name** (required) - Product to research
+  - Example: `Amazon Fire TV 65" Omni Mini-LED Series`
+- **Affiliate URL** (required) - Your affiliate link
+  - Example: `https://amzn.to/abc123`
+- **Product Description** (optional) - Product details, saved with the affiliate link
+- **Category** (optional) - Product category, saved with the affiliate link
+
+**Buttons:**
+- **🚀 Run Product Crew & Add Affiliate Link** - Saves the affiliate link to the database,
+  then runs the full crew workflow (async)
+- **🔄 Reset Form** - Clears all fields and the results box
+
+**What Happens:**
+1. Affiliate link is saved to the database (or a warning is shown if that fails)
+2. The crew runs via the async hybrid pipeline (research agents in parallel, then content
+   tasks, then image generation)
+3. Results stream into the "Crew Execution Results" textbox as they happen
+4. On success, the output paths for the compiled background and deliverable files are
+   shown, along with any partial research/content task errors
+
+**Output Files (GUI runs only):**
+- `background/{product_slug}_background.md` - combined research, final report, image
+  prompts, and image generation report
+- `output/{product_slug}_deliverable.md` - combined title, keywords, description, script
+- `output/images/{product_name}_1.png` … `_8.png` - the 8 generated product images
+- The individual source files (`script.md`, `keywords.md`, `openai_research.md`, etc.)
+  are deleted once the two files above are compiled
+
+**Tips:**
+- Be patient - the crew run can take several minutes
+- Check the console/logs for detailed progress
+- If the async pipeline fails, the GUI automatically falls back to the sequential
+  `run_crew_for_product()` runner
+
+**Cost:** Roughly $0.50/run (image generation with 8 DALL-E 3 standard-quality images is
+about $0.32 of that; see [DALL-E Image Generation](DALLE_IMAGE_GENERATION.md) for the
+current cost breakdown)
+
+---
+
+## 2. Performance Metrics
+
+**Purpose:** Monitor execution timing, task performance, and success rates using data
+recorded to the execution metrics database
+
+### 📊 Execution Metrics
+
+Enter an execution ID (shown in the crew execution results, e.g.
+`exec_20241122_123456_abcd1234`) and click "Get Execution Metrics" to see detailed
+timing/status for that run.
+
+### 📈 Performance Summary
+
+Click "Get Performance Summary" for an overview built from the most recent executions
+(success rate, average duration, etc.).
+
+### 📦 Product Metrics
+
+Enter a product name to see metrics aggregated across all executions for that product.
+
+### ⚙️ Task Performance
+
+Optionally enter a task name (e.g. `script_writing_task`) to see per-task performance
+stats; leave it blank to see stats for all tasks.
+
+### 🏃 Speed Analysis
+
+Two side-by-side panels showing the slowest and fastest executions. Each has a slider
+(5-50, step 5) for how many executions to display.
+
+### 📅 Monthly Metrics
+
+Optionally enter a year and/or month (1-12); leave blank to default to the current
+year/month.
+
+### 📥 Export Metrics
+
+Export metrics to CSV or JSON, optionally filtered by product name.
+
+---
+
+## 3. API Cost Tracking
+
+**Purpose:** Monitor per-execution and monthly API spend using data recorded to the
+cost tracking database
+
+### 📊 Execution Cost
+
+Enter an execution ID to see the cost breakdown for that run.
+
+### 📅 Monthly Costs
+
+Optionally enter a year and/or month; leave blank to default to the current year/month.
+
+### 📋 Recent Executions
+
+Slider (5-50, step 5) for how many recent executions to list along with their costs.
+
+### 🚨 Budget Alerts
+
+Enter a budget limit (USD, default `100.0`) and choose a period (`daily`, `monthly`, or
+`total`), then click "Check Budget" to see whether you're within budget.
+
+### 📈 Statistics
+
+Click "Get Statistics" for overall cost statistics across all recorded executions.
+
+### 📥 Export Cost Data
+
+Export cost data to CSV or JSON, optionally filtered by execution ID.
+
+---
+
+## 4. Content URL Management
+
+### ➕ Add New URL Tab
 
 **Purpose:** Add new content URLs to the database
 
 **Fields:**
 - **URL** (required) - The full URL
   - Example: `https://www.youtube.com/watch?v=abc123`
-  
 - **Title** (required) - Descriptive title
   - Example: `Amazon Fire TV Review - TechRadar`
-  
 - **Keywords** (optional) - Comma-separated keywords
   - Example: `amazon, fire tv, review, 4k`
   - Auto-normalized to lowercase
-  
-- **Content Type** (optional) - Select from dropdown
-  - Options: youtube, article, blog, video, other
-  
+- **Content Type** (required, dropdown, defaults to `other`)
+  - Options: `youtube`, `social`, `other`
 - **Description** (optional) - Detailed description
-  - Example: `Comprehensive review covering features and performance`
 
 **Usage:**
 1. Fill in required fields (URL and Title)
@@ -73,72 +187,44 @@ The GUI is organized into tabs for different functions:
 - Add relevant keywords for better matching
 - Keywords are automatically normalized
 
-### View URLs Tab
+### 📋 View URLs Tab
 
-**Purpose:** Browse all stored URLs
+**Purpose:** Browse, search, and export stored URLs (this tab combines browsing and
+search - there is no separate "Search URLs" tab)
 
 **Features:**
-- **Content Type Filter** - Filter by type (all, youtube, article, etc.)
-- **Refresh Button** - Reload data from database
+- **Filter by Content Type** dropdown - `all`, `youtube`, `social`, `other`
+- **Refresh** button - reloads data using the current filter
+- **Search** box + **Search** button - searches title, keywords, and description
+  (case-insensitive, replaces the table with matching results)
+- **📥 Export to JSON** / **📥 Export to CSV** buttons
 - **Table Display** - Shows all URL details
 
 **Columns:**
-- ID
-- Title
-- URL
-- Content Type
-- Keywords
-- Description
-- Status (Active/Inactive)
+- ID, URL, Title, Keywords, Content Type, Description, Status
 
 **Usage:**
-1. Select content type filter (default: all)
-2. Click "Refresh" to load data
-3. Browse the table
+1. Select a content type filter and click "Refresh", OR enter a search term and click
+   "Search"
+2. Browse the resulting table
+3. Use the export buttons to save the current dataset to disk
 
 **Tips:**
-- Use filter to narrow down results
+- Search is case-insensitive and matches partial text
 - Click refresh after adding/updating URLs
 - Note the ID for update/delete operations
 
-### Search URLs Tab
-
-**Purpose:** Find specific URLs
-
-**Fields:**
-- **Search Term** - Text to search for
-
-**Search Scope:**
-- Title
-- Keywords
-- Description
-
-**Usage:**
-1. Enter search term
-2. Click "Search URLs"
-3. View matching results in table
-
-**Examples:**
-- Search "amazon" - Finds all Amazon-related URLs
-- Search "review" - Finds all review content
-- Search "4k" - Finds 4K-related content
-
-**Tips:**
-- Search is case-insensitive
-- Partial matches work
-- Searches across multiple fields
-
-### Update URL Tab
+### ✏️ Update URL Tab
 
 **Purpose:** Modify existing URLs
 
 **Fields:**
 - **URL ID** (required) - ID of URL to update
-- **URL** (optional) - New URL
-- **Title** (optional) - New title
-- **Keywords** (optional) - New keywords
-- **Content Type** (optional) - New content type
-- **Description** (optional) - New description
+- **New URL** (optional)
+- **New Title** (optional)
+- **New Keywords** (optional)
+- **New Content Type** (optional, dropdown: `youtube`, `social`, `other`)
+- **New Description** (optional)
 
 **Usage:**
 1. Enter URL ID (from View URLs tab)
@@ -148,10 +234,10 @@ The GUI is organized into tabs for different functions:
 
 **Tips:**
 - Only filled fields are updated
-- Get ID from View URLs tab
-- Verify update in View URLs tab
+- Get the ID from the View URLs tab
+- Verify the update in the View URLs tab
 
-### Delete URL Tab
+### 🗑️ Delete URL Tab
 
 **Purpose:** Remove URLs from database
 
@@ -161,91 +247,44 @@ The GUI is organized into tabs for different functions:
 **Usage:**
 1. Enter URL ID
 2. Click "Delete URL"
-3. Confirm deletion
 
 **Warning:** This is permanent!
 
-**Tips:**
-- Double-check ID before deleting
-- Consider deactivating instead of deleting
-- Refresh View URLs to confirm deletion
+### 🔍 Product URL Search Tab
+
+**Purpose:** Find URLs relevant to a specific product (used behind the scenes by the
+crew's research/description tasks)
+
+**Fields:**
+- **Product Name** - Product to search for
+
+**Usage:**
+1. Enter a product name and click "Find URLs"
+2. Results are shown in a table (ID, URL, Title, Keywords, Type, Description)
 
 ---
 
-## Affiliate Link Management
+## 5. Manage Existing Affiliate Links
 
-### Add Affiliate Link Tab
+There is no "Add Affiliate Link" tab here - new affiliate links are created by running
+the crew in section 1 (product name + affiliate URL + optional description/category are
+saved to the database as the first step of that run).
 
-**Purpose:** Add new affiliate links
+### 📋 View Affiliate Links Tab
 
-**Fields:**
-- **Product Name** (required) - Name of product
-  - Example: `Amazon Fire TV 65" Omni Mini-LED Series`
-  
-- **Affiliate URL** (required) - Your affiliate link
-  - Example: `https://amzn.to/abc123`
-  
-- **Product Description** (optional) - Product details
-  - Example: `65-inch 4K Mini-LED Smart TV with Alexa`
-  
-- **Category** (optional) - Product category
-  - Example: `Electronics`
-
-**Usage:**
-1. Fill in product name and affiliate URL
-2. Add optional description and category
-3. Click "Add Affiliate Link"
-4. Success message shows link ID
-
-**Tips:**
-- Use full product names
-- Use shortened URLs (amzn.to, bit.ly)
-- Add descriptions for better organization
-
-### View Affiliate Links Tab
-
-**Purpose:** Browse all affiliate links
+**Purpose:** Browse, search, and export affiliate links (search is combined into this
+tab, not a separate one)
 
 **Features:**
-- **Refresh Button** - Reload data
+- **Search** box + **Search** button - searches product name, description, and category
+- **Refresh** button - reloads all active links
+- **📥 Export to JSON** / **📥 Export to CSV** buttons
 - **Table Display** - Shows all link details
 
 **Columns:**
-- ID
-- Product Name
-- Affiliate URL
-- Product Description
-- Category
-- Status (Active/Inactive)
+- ID, Product Name, Affiliate URL, Category, Product Description, Status
 
-**Usage:**
-1. Click "Refresh" to load data
-2. Browse the table
-3. Note IDs for update/delete
-
-### Search Affiliate Links Tab
-
-**Purpose:** Find specific affiliate links
-
-**Fields:**
-- **Search Term** - Text to search for
-
-**Search Scope:**
-- Product Name
-- Product Description
-- Category
-
-**Usage:**
-1. Enter search term
-2. Click "Search Affiliate Links"
-3. View matching results
-
-**Examples:**
-- Search "fire tv" - Finds Fire TV products
-- Search "electronics" - Finds electronics category
-- Search "amazon" - Finds Amazon products
-
-### Update Affiliate Link Tab
+### ✏️ Update Affiliate Link Tab
 
 **Purpose:** Modify existing affiliate links
 
@@ -259,10 +298,10 @@ The GUI is organized into tabs for different functions:
 **Usage:**
 1. Enter Link ID
 2. Fill in fields to change
-3. Leave fields blank to keep existing
+3. Leave fields blank to keep existing values
 4. Click "Update Affiliate Link"
 
-### Delete Affiliate Link Tab
+### 🗑️ Delete Affiliate Link Tab
 
 **Purpose:** Remove affiliate links
 
@@ -272,60 +311,24 @@ The GUI is organized into tabs for different functions:
 **Usage:**
 1. Enter Link ID
 2. Click "Delete Affiliate Link"
-3. Confirm deletion
 
 **Warning:** Permanent deletion!
 
 ---
 
-## Run Product Crew & Add Affiliate Link
+## 6. Export Data
 
-**Purpose:** Run the crew and generate all content
+**Purpose:** Export the compiled `output/` files (background and deliverable markdown,
+plus generated images) as a ZIP archive
 
 **Fields:**
-- **Product Name** (required) - Product to research
-  - Example: `Amazon Fire TV 65" Omni Mini-LED Series`
-  
-- **Affiliate URL** (required) - Your affiliate link
-  - Example: `https://amzn.to/abc123`
-  
-- **Product Description** (optional) - Product details
-  
-- **Category** (optional) - Product category
-
-**What Happens:**
-1. Affiliate link is saved to database
-2. Crew starts running (this takes several minutes)
-3. Progress updates shown in real-time
-4. All output files generated
-5. Success message with file locations
-
-**Output Files:**
-- Research reports (3 agents + final)
-- YouTube script
-- Image prompts
-- **8 generated images** (in output/images/)
-- Image generation report
-- SEO keywords
-- Video title
-- Video description
+- **Product Name** (optional) - Leave empty to export all output files, or enter a
+  product name to filter the export
 
 **Usage:**
-1. Fill in product name and affiliate URL
-2. Add optional fields
-3. Click "Run Crew"
-4. Wait for completion (5-10 minutes)
-5. Check output folder
-
-**Tips:**
-- Be patient - crew takes time
-- Check console for detailed progress
-- All files saved to `output/` directory
-- Images saved to `output/images/`
-
-**Cost:** ~$0.52 per run
-- Research: ~$0.20
-- Image generation: ~$0.32
+1. (Optional) Enter a product name to filter
+2. Click "📦 Export Output Files (ZIP)"
+3. Result message shows the path to the generated ZIP file
 
 ---
 
@@ -337,37 +340,29 @@ The GUI is organized into tabs for different functions:
 2. **Note IDs** - Write down IDs for update/delete
 3. **Descriptive Names** - Use clear, searchable names
 4. **Keywords Matter** - Add relevant keywords
-5. **Check Output** - Verify changes in View tabs
+5. **Check Output** - Verify changes in the View tabs
 
 ### URL Management Tips
 
-1. **Organize by Type** - Use content_type consistently
+1. **Use the Right Content Type** - Only `youtube`, `social`, and `other` are valid
 2. **Rich Keywords** - Add multiple relevant keywords
 3. **Full Descriptions** - Help future searching
 4. **Keep Active** - Only deactivate if needed
 
 ### Affiliate Link Tips
 
-1. **Full Product Names** - Include model numbers
+1. **Full Product Names** - Include model numbers so the crew's fuzzy match finds them
 2. **Short URLs** - Use URL shorteners
 3. **Categorize** - Consistent category names
-4. **Update Regularly** - Keep links current
+4. **Add via the Crew Run form** - There's no standalone "add" tab; use section 1
 
 ### Crew Execution Tips
 
-1. **Check API Keys** - Ensure keys are set
+1. **Check API Keys** - Ensure keys are set in `.env`
 2. **Check Credits** - Verify OpenAI credits
-3. **Be Patient** - Takes 5-10 minutes
-4. **Monitor Console** - Watch for errors
-5. **Check Output** - Verify all files created
-
----
-
-## Keyboard Shortcuts
-
-- **Tab** - Move between fields
-- **Enter** - Submit form (in most fields)
-- **Ctrl+R** - Refresh page
+3. **Be Patient** - Runs can take several minutes
+4. **Monitor Console** - Watch logs for errors
+5. **Check Output** - Verify the background/deliverable files and images were created
 
 ---
 
@@ -377,37 +372,41 @@ The GUI is organized into tabs for different functions:
 
 **Error:** Port already in use
 
-**Solution:** Gradio will automatically find available port
+**Solution:** Gradio will attempt to bind to the configured port (`127.0.0.1:7860` by
+default, or `0.0.0.0:$PORT` if the `PORT` environment variable is set); free the port or
+set `PORT` to an available one.
 
 ### No Data Showing
 
 **Solution:**
-1. Click "Refresh" button
-2. Check database exists: `ls src/*.db`
+1. Click "Refresh" in the relevant tab
+2. Check the database files exist: `ls src/*.db`
 3. Add sample data: `python setup.py --all`
 
 ### Update/Delete Not Working
 
 **Solution:**
-1. Verify ID is correct
-2. Check ID exists in View tab
-3. Ensure database is writable
+1. Verify the ID is correct
+2. Check the ID exists in the View tab
+3. Ensure the database file is writable
 
 ### Crew Execution Fails
 
 **Solutions:**
 1. Check API key: `echo $OPENAI_API_KEY`
 2. Verify credits at https://platform.openai.com/usage
-3. Check console for detailed errors
-4. Ensure output directory exists
+3. Check console/logs for detailed errors
+4. Ensure the `output/` directory is writable (it is created automatically if missing)
 
 ### Images Not Generated
 
 **Solutions:**
-1. Check OpenAI API key set
-2. Verify sufficient credits
-3. Check rate limits (5 images/min free tier)
-4. Review `output/image_generation_report.md`
+1. Check `OPENAI_API_KEY` is set
+2. Verify sufficient OpenAI credits
+3. Check DALL-E rate limits
+4. Review the "Image Generation Report" section of the compiled background file (or
+   `output/image_generation_report.md` if you ran via the CLI path, which does not
+   compile/delete the per-file outputs)
 
 ---
 
@@ -415,29 +414,27 @@ The GUI is organized into tabs for different functions:
 
 ### Batch Operations
 
-While the GUI doesn't support batch operations directly, you can:
-1. Use Python code for bulk operations
-2. Export/import via JSON
-3. Use database tools directly
+The GUI doesn't support batch operations directly. Use Python code for bulk operations
+(see [URL Management](URL_MANAGEMENT.md) and [Affiliate Link Management](AFFILIATE_LINK_MANAGEMENT.md)),
+export/import via JSON, or access the SQLite databases directly.
 
 ### Custom Filters
 
-The View tabs support basic filtering. For advanced filtering:
-1. Use Search functionality
-2. Use Python code with custom queries
-3. Access database directly
+The View tabs support content-type filtering (URLs) and text search (both URLs and
+affiliate links). For anything more advanced, use Python code with custom queries or
+access the database directly.
 
 ---
 
 ## Summary
 
 The GUI provides:
-- ✅ Easy URL management
-- ✅ Simple affiliate link management
-- ✅ One-click crew execution
-- ✅ Real-time progress updates
+- ✅ One-click crew execution with affiliate-link creation
+- ✅ Performance metrics and API cost dashboards
+- ✅ URL and affiliate link management
+- ✅ CSV/JSON export for URLs, affiliate links, metrics, and costs
+- ✅ ZIP export of generated output files
 - ✅ Comprehensive search functionality
-- ✅ Intuitive interface
 
 **Launch:** `uv run gui`
 **Access:** http://localhost:7860
@@ -446,4 +443,3 @@ For more information:
 - **URL Management:** `URL_MANAGEMENT.md`
 - **Affiliate Links:** `AFFILIATE_LINK_MANAGEMENT.md`
 - **Setup:** `SETUP_GUIDE.md`
-

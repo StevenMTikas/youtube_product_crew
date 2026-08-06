@@ -9,7 +9,7 @@ Install test dependencies:
 uv sync --extra test
 
 # Or using pip
-pip install pytest pytest-cov pytest-mock
+pip install pytest pytest-cov pytest-mock pytest-asyncio
 ```
 
 ## Running Tests
@@ -49,6 +49,15 @@ pytest tests/youtube_product_crew/test_validation.py -k "Performance"
 pytest -k "test_validate_url"
 ```
 
+### Run tests by marker:
+```bash
+pytest -m unit
+pytest -m integration
+pytest -m slow
+pytest -m asyncio
+```
+Markers are registered in `pyproject.toml` under `[tool.pytest.ini_options]` (`unit`, `integration`, `slow`, `asyncio`). `--strict-markers` is enabled, so any marker used in a test must be one of these (or a built-in pytest marker).
+
 ## Test Structure
 
 Test structure mirrors the source code structure:
@@ -61,15 +70,20 @@ tests/
 └── youtube_product_crew/    # Mirrors src/youtube_product_crew/
     ├── __init__.py
     ├── test_affiliate_database.py
+    ├── test_async_crew_runner.py
     ├── test_base_database.py
     ├── test_cache_manager.py
     ├── test_config_loader.py
     ├── test_constants.py
+    ├── test_cost_database.py
+    ├── test_cost_integration.py
+    ├── test_cost_tracker.py
     ├── test_crew_runner.py
     ├── test_crew.py
     ├── test_database.py
     ├── test_export_manager.py
     ├── test_gui_affiliate_handlers.py
+    ├── test_gui_cost_handlers.py
     ├── test_gui_crew_handlers.py
     ├── test_gui_export_handlers.py
     ├── test_gui_helpers.py
@@ -77,6 +91,7 @@ tests/
     ├── test_gui.py
     ├── test_logging_config.py
     ├── test_main.py
+    ├── test_metrics_tracker.py
     ├── test_progress_tracker.py
     ├── test_utils.py
     ├── test_validation.py
@@ -112,6 +127,9 @@ Each test module should include:
 - ✅ **GUI modules** - Tests for GUI handlers and helpers
 - ✅ **Tool modules** - Tests for various tools (URL, affiliate links, DALL-E, image generation)
 - ✅ **Core modules** - Tests for crew, crew runner, config loader, etc.
+- ✅ **Cost tracking modules** (`test_cost_database.py`, `test_cost_tracker.py`, `test_cost_integration.py`, `test_gui_cost_handlers.py`) - Tests for cost tracking, persistence, and GUI integration
+- ✅ **Metrics tracking module** (`test_metrics_tracker.py`) - Tests for metrics collection
+- ✅ **Async crew execution** (`test_async_crew_runner.py`) - Tests using `@pytest.mark.asyncio` (requires `pytest-asyncio`)
 
 ## Writing New Tests
 

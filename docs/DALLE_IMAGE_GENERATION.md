@@ -95,23 +95,35 @@ uv run gui
 
 ### Output Files
 
-After running, you'll find:
+The images themselves always end up in `output/images/`, but whether the markdown
+report/prompt files stick around depends on how you ran the crew:
+
+**CLI path** (`uv run youtube_product_crew` / `crewai run`) - leaves the flat files in
+place:
 
 ```
 output/
-├── images/                          # NEW! Generated images
+├── images/                          # Generated images
 │   ├── Amazon_Fire_TV_65_1.png
 │   ├── Amazon_Fire_TV_65_2.png
 │   ├── Amazon_Fire_TV_65_3.png
 │   ├── ...
 │   └── Amazon_Fire_TV_65_8.png
 ├── image_prompts.md                 # The prompts used
-├── image_generation_report.md       # NEW! Generation report
+├── image_generation_report.md       # Generation report
 ├── script.md
 ├── keywords.md
 ├── title.md
 └── description.md
 ```
+
+**GUI path** (`uv run gui` → "Run Product Crew & Add Affiliate Link") - compiles
+`image_prompts.md` and `image_generation_report.md` into
+`background/{product_slug}_background.md` (along with the research files), compiles
+`script.md`/`keywords.md`/`title.md`/`description.md` into
+`output/{product_slug}_deliverable.md`, and deletes the individual source files. Only
+the two compiled files and `output/images/` remain. See
+[Setup Guide](SETUP_GUIDE.md#output-files) for details.
 
 ## Configuration
 

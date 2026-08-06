@@ -10,14 +10,18 @@ The YouTube Product Crew now automatically generates professional product images
 
 ### 🆕 New Files Created
 
-1. **`src/youtube_product_crew/tools/image_generator.py`** (240 lines)
+1. **`src/youtube_product_crew/tools/image_generator.py`**
    - Core image generation functionality
    - Prompt extraction from markdown files
-   - DALL-E API integration
+   - Synchronous DALL-E API integration (`generate_images_from_prompts`,
+     `generate_images_from_file`)
+   - Async DALL-E API integration for the GUI's hybrid pipeline
+     (`generate_images_from_prompts_async`, `generate_single_image_async`, using
+     `aiohttp`/`aiofiles`)
    - Image downloading and saving
    - Filename sanitization
 
-2. **`src/youtube_product_crew/tools/dalle_tool.py`** (105 lines)
+2. **`src/youtube_product_crew/tools/dalle_tool.py`**
    - CrewAI tool wrapper for DALL-E
    - Pydantic input schema validation
    - Result formatting and reporting
@@ -216,6 +220,11 @@ output/
 ├── image_generation_report.md          # NEW! Generation report
 └── image_prompts.md                    # Updated format
 ```
+
+**Note:** This flat layout is what the CLI path (`uv run youtube_product_crew`) produces.
+The GUI path compiles `image_prompts.md` and `image_generation_report.md` (plus the
+research files) into `background/{product_slug}_background.md`, and deletes the
+individual source files. See [Setup Guide](SETUP_GUIDE.md#output-files).
 
 ### Report Format
 

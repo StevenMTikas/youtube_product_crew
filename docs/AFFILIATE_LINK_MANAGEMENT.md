@@ -35,60 +35,43 @@ The system stores affiliate links with the following fields:
 uv run gui
 ```
 
-The GUI provides tabs for all affiliate link operations:
+The GUI does **not** have a standalone "Add Affiliate Link" tab. A new affiliate link is
+created as a side effect of running the crew: fill in the product name, affiliate URL,
+and optional description/category in the "🎬 YouTube Product Crew Management System"
+section and click "🚀 Run Product Crew & Add Affiliate Link" - the link is saved to the
+database first, before the crew runs. See [GUI Guide](GUI_GUIDE.md) for that form.
 
-#### 1. Add Affiliate Link
+The "💰 Manage Existing Affiliate Links" accordion provides tabs for viewing, updating,
+and deleting links already in the database:
 
-**Tab:** "Add Affiliate Link"
+#### 1. View Affiliate Links
 
-**Fields:**
-- **Product Name** (required) - Name of the product
-- **Affiliate URL** (required) - Your affiliate link
-- **Product Description** - Optional description
-- **Category** - Product category (Electronics, Home, etc.)
-
-**Example:**
-```
-Product Name: Amazon Fire TV 65" Omni Mini-LED Series
-Affiliate URL: https://amzn.to/abc123
-Product Description: 65-inch 4K Mini-LED Smart TV with Alexa
-Category: Electronics
-```
-
-#### 2. View Affiliate Links
-
-**Tab:** "View Affiliate Links"
+**Tab:** "📋 View Affiliate Links"
 
 **Features:**
-- Click "Refresh" to reload data
+- Search box + "Search" button (searches product name, description, and category;
+  case-insensitive) - there is no separate "Search Affiliate Links" tab, search lives
+  in this tab
+- "Refresh" button to reload all active links
+- Export to JSON / Export to CSV buttons
 - View all affiliate link details in table format
 
 **Columns Displayed:**
 - ID
 - Product Name
 - Affiliate URL
-- Product Description
 - Category
+- Product Description
 - Status (Active/Inactive)
-
-#### 3. Search Affiliate Links
-
-**Tab:** "Search Affiliate Links"
-
-**How to use:**
-- Enter search term
-- Searches across: product name, description, category
-- Case-insensitive
-- Returns matching links only
 
 **Example searches:**
 - "fire tv" - Finds all Fire TV products
 - "electronics" - Finds all electronics
 - "amazon" - Finds all Amazon products
 
-#### 4. Update Affiliate Link
+#### 2. Update Affiliate Link
 
-**Tab:** "Update Affiliate Link"
+**Tab:** "✏️ Update Affiliate Link"
 
 **Steps:**
 1. Enter the Link ID to update
@@ -98,14 +81,13 @@ Category: Electronics
 
 **Note:** Only non-empty fields will be updated
 
-#### 5. Delete Affiliate Link
+#### 3. Delete Affiliate Link
 
-**Tab:** "Delete Affiliate Link"
+**Tab:** "🗑️ Delete Affiliate Link"
 
 **Steps:**
 1. Enter the Link ID to delete
 2. Click "Delete Affiliate Link"
-3. Confirm the deletion
 
 **Warning:** This permanently removes the link from the database
 
@@ -266,13 +248,13 @@ When you run the crew with an affiliate link, it's automatically included in the
 
 #### Via GUI
 
-**Tab:** "Run Product Crew & Add Affiliate Link"
+**Section:** "🎬 YouTube Product Crew Management System" (see [GUI Guide](GUI_GUIDE.md))
 
 **Steps:**
 1. Enter product name
 2. Enter affiliate URL
 3. (Optional) Add description and category
-4. Click "Run Crew"
+4. Click "🚀 Run Product Crew & Add Affiliate Link"
 
 **What happens:**
 1. Affiliate link is saved to database
@@ -292,8 +274,10 @@ link = affiliate_db_manager.add_affiliate_link(
     affiliate_url="https://amzn.to/abc123"
 )
 
-# Run crew
-crew = YoutubeProductCrew()
+# Run crew - product_name MUST be passed to the constructor, not just via
+# kickoff(inputs=...), because description_task() reads self.product_name to
+# decide whether to look up and inject the affiliate link
+crew = YoutubeProductCrew(product_name="Amazon Fire TV 65 inch")
 result = crew.crew().kickoff(inputs={
     'product_name': 'Amazon Fire TV 65 inch'
 })
@@ -415,14 +399,14 @@ affiliate_db_manager.get_affiliate_link_by_product("65")
 
 ```sql
 CREATE TABLE affiliate_links (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    product_name VARCHAR NOT NULL,
-    affiliate_url VARCHAR NOT NULL,
+    id INTEGER PRIMARY KEY,
+    product_name VARCHAR(200) NOT NULL,
+    affiliate_url VARCHAR(500) NOT NULL,
     product_description TEXT,
-    category VARCHAR,
+    category VARCHAR(100),
     is_active BOOLEAN DEFAULT 1,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    created_at DATETIME,
+    updated_at DATETIME
 );
 ```
 

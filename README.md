@@ -6,7 +6,7 @@ Welcome to the YoutubeProductCrew Crew project, powered by [crewAI](https://crew
 - 🎬 Professional YouTube scripts
 - 🔑 SEO-optimized keywords
 - 📺 Engaging titles and descriptions
-- 🎨 **NEW!** Automated DALL-E image generation (8 professional product images)
+- 🎨 Automated DALL-E image generation (8 professional product images)
 
 The system leverages multiple AI agents working together to produce high-quality, ready-to-use content for YouTube product reviews.
 
@@ -32,8 +32,8 @@ crewai install
 **1. Add your `OPENAI_API_KEY` into the `.env` file or environment variables**
 
 This key is required for:
-- AI agent operations (GPT-4, etc.)
-- **DALL-E image generation** (new feature!)
+- AI agent operations (the OpenAI-backed research, content, and image-prompt agents use `gpt-4o-mini`)
+- **DALL-E image generation** (uses `dall-e-3`)
 
 ```bash
 # Linux/Mac
@@ -92,13 +92,19 @@ This command initializes the youtube_product_crew Crew, assembling the agents an
 
 ### Run the GUI
 
-To launch the URL and affiliate link management interface:
+To launch the full management interface:
 
 ```bash
 $ uv run gui
 ```
 
-This will open a Gradio interface where you can manage URLs, affiliate links, and run the crew for specific products.
+This opens a Gradio interface where you can run the crew for a specific product (with an affiliate link attached), manage content URLs and affiliate links, and review performance-metrics and API-cost dashboards for past executions.
+
+**Note:** crew runs started from the GUI produce different output files than the plain `crewai run` CLI path above. After a GUI run, the individual per-section files (research reports, script, keywords, etc.) are compiled into two consolidated files and then removed:
+- `background/{product_slug}_background.md` — research reports, final report, image prompts, and the image-generation report
+- `output/{product_slug}_deliverable.md` — script, keywords, title, and description
+
+The CLI path (`crewai run`) does not do this compilation step, so it leaves the individual files listed above in place.
 
 ## Features
 
@@ -136,12 +142,28 @@ The crew automatically generates 8 professional product images using DALL-E 3!
 - Search and filter functionality
 - Active/inactive status tracking
 
+### 💰 API Cost Tracking
+
+The GUI's "API Cost Tracking" section records and reports on OpenAI API spend per execution.
+
+- Per-execution cost breakdown, monthly cost summaries, and recent-execution history
+- Budget alerts and overall cost statistics
+- Export cost data to CSV or JSON
+
+### ⚡ Performance Metrics
+
+The GUI's "Performance Metrics" section tracks crew execution performance over time.
+
+- Per-execution and per-product metrics, task-level performance, and fastest/slowest execution comparisons
+- Monthly performance summaries
+- Export metrics data to CSV or JSON
+
 ### 🤖 Multi-Agent Research
 
-- OpenAI GPT-4 research agent
-- DeepSeek research agent
-- Gemini research agent
-- Research manager to synthesize findings
+- OpenAI research agent (`gpt-4o-mini`) — technical specifications and performance
+- DeepSeek research agent (`deepseek-chat`) — user experience and practical usage
+- Gemini research agent (`gemini-2.5-flash`) — market trends and consumer insights
+- Research manager (`gpt-4o-mini`) to synthesize findings into a final report
 
 ### ✍️ Content Creation
 
@@ -158,10 +180,12 @@ Comprehensive documentation is available in the `docs/` folder:
 - **[Complete Documentation Index](docs/README.md)** - Start here!
 - **[Setup Guide](docs/SETUP_GUIDE.md)** - Installation and configuration
 - **[Quick Start](docs/QUICK_START.md)** - Get up and running fast
+- **[Environment Configuration](docs/ENV_CONFIGURATION.md)** - Environment variables and app settings
 - **[URL Management](docs/URL_MANAGEMENT.md)** - Managing content URLs
 - **[Affiliate Link Management](docs/AFFILIATE_LINK_MANAGEMENT.md)** - Managing affiliate links
 - **[DALL-E Image Generation](docs/DALLE_IMAGE_GENERATION.md)** - Automatic image generation
 - **[GUI Guide](docs/GUI_GUIDE.md)** - Using the Gradio interface
+- **[Code Style Guide](docs/CODE_STYLE.md)** - Coding conventions and standards
 
 ### By Topic
 - **Installation:** See [Setup Guide](docs/SETUP_GUIDE.md)
@@ -173,7 +197,7 @@ Comprehensive documentation is available in the `docs/` folder:
 
 ## Understanding Your Crew
 
-The youtube_product_crew Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+The youtube_product_crew Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `src/youtube_product_crew/config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `src/youtube_product_crew/config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
 
 ## Support
 

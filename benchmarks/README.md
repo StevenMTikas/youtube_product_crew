@@ -1,6 +1,6 @@
 # Performance Benchmarks
 
-This directory contains performance benchmarking scripts for comparing synchronous and asynchronous execution methods.
+This directory contains a performance benchmarking script for comparing synchronous and asynchronous execution methods.
 
 ## async_performance.py
 
