@@ -71,6 +71,7 @@ tests/
     ├── __init__.py
     ├── test_affiliate_database.py
     ├── test_async_crew_runner.py
+    ├── test_async_utils.py
     ├── test_base_database.py
     ├── test_cache_manager.py
     ├── test_config_loader.py
@@ -87,10 +88,13 @@ tests/
     ├── test_gui_crew_handlers.py
     ├── test_gui_export_handlers.py
     ├── test_gui_helpers.py
+    ├── test_gui_metrics_handlers.py
     ├── test_gui_url_handlers.py
     ├── test_gui.py
     ├── test_logging_config.py
     ├── test_main.py
+    ├── test_metrics_database.py
+    ├── test_metrics_integration.py
     ├── test_metrics_tracker.py
     ├── test_progress_tracker.py
     ├── test_utils.py
@@ -128,8 +132,8 @@ Each test module should include:
 - ✅ **Tool modules** - Tests for various tools (URL, affiliate links, DALL-E, image generation)
 - ✅ **Core modules** - Tests for crew, crew runner, config loader, etc.
 - ✅ **Cost tracking modules** (`test_cost_database.py`, `test_cost_tracker.py`, `test_cost_integration.py`, `test_gui_cost_handlers.py`) - Tests for cost tracking, persistence, and GUI integration
-- ✅ **Metrics tracking module** (`test_metrics_tracker.py`) - Tests for metrics collection
-- ✅ **Async crew execution** (`test_async_crew_runner.py`) - Tests using `@pytest.mark.asyncio` (requires `pytest-asyncio`)
+- ✅ **Metrics tracking modules** (`test_metrics_tracker.py`, `test_metrics_database.py`, `test_metrics_integration.py`, `test_gui_metrics_handlers.py`) - Tests for metrics collection, persistence, integration utilities, and GUI display
+- ✅ **Async crew execution** (`test_async_crew_runner.py`, `test_async_utils.py`) - Tests using `@pytest.mark.asyncio` (requires `pytest-asyncio`)
 
 ## Writing New Tests
 

@@ -6,7 +6,7 @@ including timing, success tracking, and cache performance measurement.
 """
 
 # Standard library imports
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import time
 from typing import Any
 import uuid
@@ -177,6 +177,9 @@ class ExecutionMetricsContext:
             )
 
             # Save execution metric
+            # create_execution_metric returns "total_duration_seconds", but
+            # add_execution_metric expects "duration" - remap before unpacking.
+            exec_metric["duration"] = exec_metric.pop("total_duration_seconds")
             self.db_manager.add_execution_metric(**exec_metric)
 
             # Save task metrics
@@ -196,6 +199,9 @@ class ExecutionMetricsContext:
                     error_message=task_error,
                 )
 
+                # create_task_metric returns "duration_seconds", but
+                # add_task_metric expects "duration" - remap before unpacking.
+                task_metric["duration"] = task_metric.pop("duration_seconds")
                 self.db_manager.add_task_metric(**task_metric)
 
             logger.info(f"Saved metrics for execution {self.execution_id}")
@@ -336,9 +342,8 @@ def create_manual_execution_metric(
     execution_id = ExecutionMetricsContext._generate_execution_id()
 
     # Create timestamps
-    now = datetime.now(UTC)
-    start_time = now
-    end_time = now
+    start_time = datetime.now(UTC)
+    end_time = start_time + timedelta(seconds=duration)
 
     # Calculate task metrics
     task_times = task_times or {}
@@ -362,6 +367,9 @@ def create_manual_execution_metric(
     )
 
     # Save to database
+    # create_execution_metric returns "total_duration_seconds", but
+    # add_execution_metric expects "duration" - remap before unpacking.
+    exec_metric["duration"] = exec_metric.pop("total_duration_seconds")
     saved_metric = db_manager.add_execution_metric(**exec_metric)
 
     # Save task metrics if provided
@@ -374,6 +382,9 @@ def create_manual_execution_metric(
             start_time=start_time,
             end_time=end_time,
         )
+        # create_task_metric returns "duration_seconds", but
+        # add_task_metric expects "duration" - remap before unpacking.
+        task_metric["duration"] = task_metric.pop("duration_seconds")
         db_manager.add_task_metric(**task_metric)
 
     result = {
