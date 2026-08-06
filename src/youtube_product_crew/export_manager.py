@@ -7,11 +7,9 @@ including URLs, affiliate links, and research results in multiple formats (CSV, 
 
 # Standard library imports
 import csv
-import json
-import shutil
 from datetime import datetime
+import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional
 
 # Local application imports
 from .affiliate_database import affiliate_db_manager
@@ -20,27 +18,28 @@ from .database import db_manager
 from .logging_config import get_logger
 from .utils import get_project_root
 
+
 logger = get_logger(__name__)
 
 
-def export_urls_to_json(output_path: Optional[str] = None, active_only: bool = False) -> str:
+def export_urls_to_json(output_path: str | None = None, active_only: bool = False) -> str:
     """
     Export all URLs to a JSON file.
-    
+
     Args:
         output_path: Optional path for the output file. If None, generates a timestamped filename.
         active_only: If True, only exports active URLs. If False, exports all URLs.
-        
+
     Returns:
         Path to the exported JSON file.
-        
+
     Raises:
         PermissionError: When the output file cannot be written.
         OSError: When there's an OS error writing the file.
     """
     try:
         urls = db_manager.get_all(active_only=active_only)
-        
+
         # Prepare data for export
         data = []
         for url in urls:
@@ -55,24 +54,24 @@ def export_urls_to_json(output_path: Optional[str] = None, active_only: bool = F
                 "created_at": url.created_at.isoformat() if url.created_at else None,
                 "updated_at": url.updated_at.isoformat() if url.updated_at else None,
             })
-        
+
         # Generate output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = str(get_project_root() / f"urls_export_{timestamp}.json")
-        
+
         output_file = Path(output_path)
-        
+
         # Ensure parent directory exists
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Write JSON file
         with open(output_file, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
-        
+
         logger.info(f"Exported {len(data)} URLs to {output_file}")
         return str(output_file)
-        
+
     except PermissionError as e:
         logger.error(f"Permission denied writing export file '{output_path}': {e}")
         raise PermissionError(f"Cannot write export file '{output_path}': permission denied") from e
@@ -84,34 +83,34 @@ def export_urls_to_json(output_path: Optional[str] = None, active_only: bool = F
         raise RuntimeError(f"Error exporting URLs: {e}") from e
 
 
-def export_urls_to_csv(output_path: Optional[str] = None, active_only: bool = False) -> str:
+def export_urls_to_csv(output_path: str | None = None, active_only: bool = False) -> str:
     """
     Export all URLs to a CSV file.
-    
+
     Args:
         output_path: Optional path for the output file. If None, generates a timestamped filename.
         active_only: If True, only exports active URLs. If False, exports all URLs.
-        
+
     Returns:
         Path to the exported CSV file.
-        
+
     Raises:
         PermissionError: When the output file cannot be written.
         OSError: When there's an OS error writing the file.
     """
     try:
         urls = db_manager.get_all(active_only=active_only)
-        
+
         # Generate output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = str(get_project_root() / f"urls_export_{timestamp}.csv")
-        
+
         output_file = Path(output_path)
-        
+
         # Ensure parent directory exists
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Write CSV file
         with open(output_file, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(
@@ -119,7 +118,7 @@ def export_urls_to_csv(output_path: Optional[str] = None, active_only: bool = Fa
                 fieldnames=["id", "url", "title", "keywords", "content_type", "description", "is_active", "created_at", "updated_at"],
             )
             writer.writeheader()
-            
+
             for url in urls:
                 writer.writerow({
                     "id": url.id,
@@ -132,10 +131,10 @@ def export_urls_to_csv(output_path: Optional[str] = None, active_only: bool = Fa
                     "created_at": url.created_at.isoformat() if url.created_at else "",
                     "updated_at": url.updated_at.isoformat() if url.updated_at else "",
                 })
-        
+
         logger.info(f"Exported {len(urls)} URLs to {output_file}")
         return str(output_file)
-        
+
     except PermissionError as e:
         logger.error(f"Permission denied writing export file '{output_path}': {e}")
         raise PermissionError(f"Cannot write export file '{output_path}': permission denied") from e
@@ -147,24 +146,24 @@ def export_urls_to_csv(output_path: Optional[str] = None, active_only: bool = Fa
         raise RuntimeError(f"Error exporting URLs: {e}") from e
 
 
-def export_affiliate_links_to_json(output_path: Optional[str] = None, active_only: bool = False) -> str:
+def export_affiliate_links_to_json(output_path: str | None = None, active_only: bool = False) -> str:
     """
     Export all affiliate links to a JSON file.
-    
+
     Args:
         output_path: Optional path for the output file. If None, generates a timestamped filename.
         active_only: If True, only exports active links. If False, exports all links.
-        
+
     Returns:
         Path to the exported JSON file.
-        
+
     Raises:
         PermissionError: When the output file cannot be written.
         OSError: When there's an OS error writing the file.
     """
     try:
         links = affiliate_db_manager.get_all(active_only=active_only)
-        
+
         # Prepare data for export
         data = []
         for link in links:
@@ -178,24 +177,24 @@ def export_affiliate_links_to_json(output_path: Optional[str] = None, active_onl
                 "created_at": link.created_at.isoformat() if link.created_at else None,
                 "updated_at": link.updated_at.isoformat() if link.updated_at else None,
             })
-        
+
         # Generate output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = str(get_project_root() / f"affiliate_links_export_{timestamp}.json")
-        
+
         output_file = Path(output_path)
-        
+
         # Ensure parent directory exists
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Write JSON file
         with open(output_file, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
-        
+
         logger.info(f"Exported {len(data)} affiliate links to {output_file}")
         return str(output_file)
-        
+
     except PermissionError as e:
         logger.error(f"Permission denied writing export file '{output_path}': {e}")
         raise PermissionError(f"Cannot write export file '{output_path}': permission denied") from e
@@ -207,34 +206,34 @@ def export_affiliate_links_to_json(output_path: Optional[str] = None, active_onl
         raise RuntimeError(f"Error exporting affiliate links: {e}") from e
 
 
-def export_affiliate_links_to_csv(output_path: Optional[str] = None, active_only: bool = False) -> str:
+def export_affiliate_links_to_csv(output_path: str | None = None, active_only: bool = False) -> str:
     """
     Export all affiliate links to a CSV file.
-    
+
     Args:
         output_path: Optional path for the output file. If None, generates a timestamped filename.
         active_only: If True, only exports active links. If False, exports all links.
-        
+
     Returns:
         Path to the exported CSV file.
-        
+
     Raises:
         PermissionError: When the output file cannot be written.
         OSError: When there's an OS error writing the file.
     """
     try:
         links = affiliate_db_manager.get_all(active_only=active_only)
-        
+
         # Generate output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             output_path = str(get_project_root() / f"affiliate_links_export_{timestamp}.csv")
-        
+
         output_file = Path(output_path)
-        
+
         # Ensure parent directory exists
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Write CSV file
         with open(output_file, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(
@@ -242,7 +241,7 @@ def export_affiliate_links_to_csv(output_path: Optional[str] = None, active_only
                 fieldnames=["id", "product_name", "affiliate_url", "product_description", "category", "is_active", "created_at", "updated_at"],
             )
             writer.writeheader()
-            
+
             for link in links:
                 writer.writerow({
                     "id": link.id,
@@ -254,10 +253,10 @@ def export_affiliate_links_to_csv(output_path: Optional[str] = None, active_only
                     "created_at": link.created_at.isoformat() if link.created_at else "",
                     "updated_at": link.updated_at.isoformat() if link.updated_at else "",
                 })
-        
+
         logger.info(f"Exported {len(links)} affiliate links to {output_file}")
         return str(output_file)
-        
+
     except PermissionError as e:
         logger.error(f"Permission denied writing export file '{output_path}': {e}")
         raise PermissionError(f"Cannot write export file '{output_path}': permission denied") from e
@@ -269,17 +268,17 @@ def export_affiliate_links_to_csv(output_path: Optional[str] = None, active_only
         raise RuntimeError(f"Error exporting affiliate links: {e}") from e
 
 
-def export_output_files(product_name: Optional[str] = None, output_path: Optional[str] = None) -> str:
+def export_output_files(product_name: str | None = None, output_path: str | None = None) -> str:
     """
     Export research output files (markdown files and images) to a zip archive.
-    
+
     Args:
         product_name: Optional product name to filter files. If None, exports all output files.
         output_path: Optional path for the output zip file. If None, generates a timestamped filename.
-        
+
     Returns:
         Path to the exported zip file.
-        
+
     Raises:
         FileNotFoundError: When the output directory doesn't exist.
         PermissionError: When the zip file cannot be created.
@@ -287,14 +286,14 @@ def export_output_files(product_name: Optional[str] = None, output_path: Optiona
     """
     try:
         import zipfile
-        
+
         output_dir = Path(get_project_root() / OUTPUT_DIR)
-        
+
         if not output_dir.exists():
             error_msg = f"Output directory does not exist: {output_dir}"
             logger.error(error_msg)
             raise FileNotFoundError(error_msg)
-        
+
         # Generate output path if not provided
         if output_path is None:
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -304,12 +303,12 @@ def export_output_files(product_name: Optional[str] = None, output_path: Optiona
                 output_path = str(get_project_root() / f"output_export_{safe_name}_{timestamp}.zip")
             else:
                 output_path = str(get_project_root() / f"output_export_{timestamp}.zip")
-        
+
         zip_path = Path(output_path)
-        
+
         # Ensure parent directory exists
         zip_path.parent.mkdir(parents=True, exist_ok=True)
-        
+
         # Create zip file
         files_added = 0
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zipf:
@@ -318,7 +317,7 @@ def export_output_files(product_name: Optional[str] = None, output_path: Optiona
                 if product_name is None or product_name.lower() in md_file.stem.lower():
                     zipf.write(md_file, md_file.name)
                     files_added += 1
-            
+
             # Add images directory if it exists
             images_dir = output_dir / "images"
             if images_dir.exists():
@@ -327,10 +326,10 @@ def export_output_files(product_name: Optional[str] = None, output_path: Optiona
                         if product_name is None or product_name.lower() in img_file.stem.lower():
                             zipf.write(img_file, f"images/{img_file.name}")
                             files_added += 1
-        
+
         logger.info(f"Exported {files_added} files to {zip_path}")
         return str(zip_path)
-        
+
     except FileNotFoundError:
         raise
     except PermissionError as e:

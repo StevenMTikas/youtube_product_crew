@@ -3,7 +3,6 @@ Custom tool for YouTube description writer to access relevant URLs from the data
 """
 
 # Standard library imports
-from typing import Any, Dict, List
 
 # Local application imports
 from ..config_loader import get_config_value
@@ -12,32 +11,33 @@ from ..database import db_manager
 from ..logging_config import get_logger
 from ..validation import validate_product_name
 
+
 logger = get_logger(__name__)
 
 
 def url_search_tool(product_name: str, max_urls: int = MAX_URLS_PER_PRODUCT) -> str:
     """
     Search for relevant URLs for a product in the database.
-    
+
     Finds URLs that match keywords from the product name and formats them
     as instructions for the YouTube description writer agent. Includes URL
     details, content types, and usage recommendations.
-    
+
     Args:
         product_name: Name of the product to search for. Keywords are extracted
             from this name for matching against URL titles, keywords, and descriptions.
         max_urls: Maximum number of URLs to return. Defaults to MAX_URLS_PER_PRODUCT.
-        
+
     Returns:
         Formatted string containing relevant URLs and instructions for the
         description writer. If no URLs are found, returns a message indicating
         no relevant URLs were found. If an error occurs, returns an error message string.
-        
+
     Example:
         >>> result = url_search_tool("Amazon Fire TV", max_urls=3)
         >>> print(result)
         Found 3 relevant URLs for 'Amazon Fire TV':
-        
+
         1. **Product Review Video**
            - URL: https://youtube.com/watch?v=...
            - Type: youtube
@@ -49,18 +49,18 @@ def url_search_tool(product_name: str, max_urls: int = MAX_URLS_PER_PRODUCT) -> 
         if not product_name_valid:
             logger.error(f"Invalid product name in url_search_tool: {product_name_error}")
             return f"Error: {product_name_error or 'Invalid product name'}"
-        
+
         # Validate max_urls
         if max_urls is None or max_urls <= 0:
             logger.error(f"Invalid max_urls in url_search_tool: {max_urls}")
-            return f"Error: max_urls must be a positive integer"
-        
+            return "Error: max_urls must be a positive integer"
+
         # Get max URLs limit from config, fallback to default
         max_urls_limit = get_config_value("image_generation", "max_urls_per_product", 50)
         if max_urls > max_urls_limit:
             logger.warning(f"max_urls {max_urls} exceeds recommended limit of {max_urls_limit}, capping at {max_urls_limit}")
             max_urls = max_urls_limit
-        
+
         # Get relevant URLs from database
         urls = db_manager.get_relevant_urls_for_product(product_name.strip(), limit=max_urls)
 

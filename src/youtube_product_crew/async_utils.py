@@ -7,8 +7,10 @@ concurrency limits and adapting synchronous callables for async usage.
 
 # Standard library imports
 import asyncio
+from collections.abc import Awaitable, Callable, Coroutine
 from functools import partial, wraps
-from typing import Awaitable, Callable, Coroutine, List, ParamSpec, TypeVar
+from typing import ParamSpec, TypeVar
+
 
 T = TypeVar("T")
 R = TypeVar("R")
@@ -16,8 +18,8 @@ P = ParamSpec("P")
 
 
 async def run_concurrent(
-    tasks: List[Coroutine[object, object, T]], max_concurrent: int = 3
-) -> List[T]:
+    tasks: list[Coroutine[object, object, T]], max_concurrent: int = 3
+) -> list[T]:
     """
     Run multiple async tasks with a concurrency limit.
 

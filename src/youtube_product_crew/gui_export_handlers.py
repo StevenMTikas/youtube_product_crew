@@ -6,7 +6,6 @@ including URLs, affiliate links, and research output files.
 """
 
 # Standard library imports
-from typing import Tuple
 
 # Local application imports
 from .export_manager import (
@@ -19,16 +18,17 @@ from .export_manager import (
 from .logging_config import get_logger
 from .utils import format_error, format_success
 
+
 logger = get_logger(__name__)
 
 
 def export_urls_json_interface(active_only: bool = True) -> str:
     """
     Export URLs to JSON format via GUI.
-    
+
     Args:
         active_only: If True, only exports active URLs.
-        
+
     Returns:
         Success or error message string for GUI display.
     """
@@ -43,10 +43,10 @@ def export_urls_json_interface(active_only: bool = True) -> str:
 def export_urls_csv_interface(active_only: bool = True) -> str:
     """
     Export URLs to CSV format via GUI.
-    
+
     Args:
         active_only: If True, only exports active URLs.
-        
+
     Returns:
         Success or error message string for GUI display.
     """
@@ -61,10 +61,10 @@ def export_urls_csv_interface(active_only: bool = True) -> str:
 def export_affiliate_links_json_interface(active_only: bool = True) -> str:
     """
     Export affiliate links to JSON format via GUI.
-    
+
     Args:
         active_only: If True, only exports active links.
-        
+
     Returns:
         Success or error message string for GUI display.
     """
@@ -79,10 +79,10 @@ def export_affiliate_links_json_interface(active_only: bool = True) -> str:
 def export_affiliate_links_csv_interface(active_only: bool = True) -> str:
     """
     Export affiliate links to CSV format via GUI.
-    
+
     Args:
         active_only: If True, only exports active links.
-        
+
     Returns:
         Success or error message string for GUI display.
     """
@@ -97,10 +97,10 @@ def export_affiliate_links_csv_interface(active_only: bool = True) -> str:
 def export_output_files_interface(product_name: str = "") -> str:
     """
     Export research output files to zip archive via GUI.
-    
+
     Args:
         product_name: Optional product name to filter files. Empty string exports all.
-        
+
     Returns:
         Success or error message string for GUI display.
     """

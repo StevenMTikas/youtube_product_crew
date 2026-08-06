@@ -5,19 +5,18 @@ Crew runner module for executing YouTube Product Crew with specific products.
 # Standard library imports
 import io
 import locale
+from pathlib import Path
 import platform
 import re
 import subprocess
 import sys
-from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 # Third-party imports
 from dotenv import load_dotenv
 
 # Local application imports
 from .cache_manager import (
-    clear_cache,
     get_cached_research,
     save_research_cache,
 )
@@ -41,6 +40,7 @@ from .utils import (
 )
 from .validation import validate_product_name
 
+
 # Load environment variables from .env file
 env_path = Path(__file__).parent.parent.parent / ".env"
 load_dotenv(dotenv_path=env_path)
@@ -52,7 +52,7 @@ _UNICODE_CONFIGURED = False
 def setup_unicode_handling() -> None:
     """
     Setup Unicode handling for Windows and other platforms.
-    
+
     Configures UTF-8 encoding for console output and locale settings.
     Failures are logged but do not prevent execution from continuing.
     """
@@ -106,27 +106,27 @@ def setup_unicode_handling() -> None:
             logger.debug(f"Could not set locale to C.UTF-8: {e}")
     except Exception as e:
         logger.warning(f"Unexpected error setting locale: {e}")
-    
+
     if not locale_set:
         logger.debug("Using system default locale (UTF-8 encoding may not be fully supported)")
 
     _UNICODE_CONFIGURED = True
 
 
-def _restore_cached_files(cached_data: Dict[str, Any]) -> bool:
+def _restore_cached_files(cached_data: dict[str, Any]) -> bool:
     """
     Restore cached research files to output directory.
-    
+
     Args:
         cached_data: Dictionary containing cached research results.
-        
+
     Returns:
         True if all files were restored successfully, False otherwise.
     """
     try:
         output_dir = Path(get_output_dir())
         output_dir.mkdir(parents=True, exist_ok=True)
-        
+
         # Map of cache keys to output file names
         file_mapping = {
             "openai_research": OUTPUT_FILE_OPENAI_RESEARCH,
@@ -134,7 +134,7 @@ def _restore_cached_files(cached_data: Dict[str, Any]) -> bool:
             "gemini_research": OUTPUT_FILE_GEMINI_RESEARCH,
             "final_report": OUTPUT_FILE_FINAL_REPORT,
         }
-        
+
         restored_count = 0
         for cache_key, filename in file_mapping.items():
             if cache_key in cached_data:
@@ -146,10 +146,10 @@ def _restore_cached_files(cached_data: Dict[str, Any]) -> bool:
                     logger.debug(f"Restored cached file: {filename}")
                 except (PermissionError, OSError) as e:
                     logger.warning(f"Error restoring cached file '{filename}': {e}")
-        
+
         logger.info(f"Restored {restored_count}/{len(file_mapping)} cached research files")
         return restored_count == len(file_mapping)
-        
+
     except Exception as e:
         logger.error(f"Error restoring cached files: {e}")
         return False
@@ -158,16 +158,16 @@ def _restore_cached_files(cached_data: Dict[str, Any]) -> bool:
 def _save_research_files_to_cache(product_name: str) -> bool:
     """
     Save research output files to cache.
-    
+
     Args:
         product_name: Product name to cache results for.
-        
+
     Returns:
         True if cache was saved successfully, False otherwise.
     """
     try:
         output_dir = Path(get_output_dir())
-        
+
         # Map of output file names to cache keys
         file_mapping = {
             OUTPUT_FILE_OPENAI_RESEARCH: "openai_research",
@@ -175,32 +175,32 @@ def _save_research_files_to_cache(product_name: str) -> bool:
             OUTPUT_FILE_GEMINI_RESEARCH: "gemini_research",
             OUTPUT_FILE_FINAL_REPORT: "final_report",
         }
-        
+
         research_results = {}
-        
+
         for filename, cache_key in file_mapping.items():
             file_path = output_dir / filename
             if file_path.exists():
                 try:
-                    with open(file_path, "r", encoding="utf-8") as f:
+                    with open(file_path, encoding="utf-8") as f:
                         research_results[cache_key] = f.read()
                 except (PermissionError, OSError) as e:
                     logger.warning(f"Error reading file '{filename}' for cache: {e}")
-        
+
         if research_results:
             return save_research_cache(product_name, research_results)
         else:
             logger.warning("No research files found to cache")
             return False
-            
+
     except Exception as e:
         logger.error(f"Error saving research files to cache: {e}")
         return False
 
 
 def run_crew_for_product(
-    product_name: str, progress_tracker: Optional[ProgressTracker] = None
-) -> Dict[str, Any]:
+    product_name: str, progress_tracker: ProgressTracker | None = None
+) -> dict[str, Any]:
     """
     Run the YouTube Product Crew for a specific product.
 
@@ -227,18 +227,18 @@ def run_crew_for_product(
 
     # Check if caching is enabled
     cache_enabled = get_config_value("cache", "enabled", True)
-    
+
     # Check for cached research results
     cached_research = None
     if cache_enabled:
         cached_research = get_cached_research(product_name)
         if cached_research:
             logger.info(f"📦 Using cached research for: {product_name}")
-            
+
             # Restore cached files
             if _restore_cached_files(cached_research):
                 logger.info("✅ Cached research files restored successfully")
-                
+
                 # If we have cached research, we can skip the research tasks
                 # and proceed directly to content generation tasks
                 # However, CrewAI requires all tasks to be defined, so we'll
@@ -261,44 +261,44 @@ def run_crew_for_product(
                 progress_tracker.start("Using cached research...")
             else:
                 progress_tracker.start("Initializing crew...")
-        
+
         logger.info("Starting Product Crew execution...")
-        
+
         # Create crew instance
         crew_instance = YoutubeProductCrew(product_name=product_name)
         crew_obj = crew_instance.crew()
-        
+
         # Get task list for progress tracking
         tasks = crew_obj.tasks
-        
+
         if progress_tracker:
             if cached_research:
                 progress_tracker.update(message="Skipping research (using cache)...")
             else:
                 progress_tracker.update(message="Starting research phase...")
-        
+
         if cached_research:
             logger.info("Skipping research tasks (using cached results)...")
         else:
             logger.info("Generating research reports...")
-        
+
         # Execute crew with progress updates
         # Note: CrewAI executes tasks sequentially, so we can track progress
         # by monitoring task completion. However, CrewAI doesn't provide direct
         # callbacks, so we'll use a wrapper approach.
         result = crew_obj.kickoff(inputs=inputs)
-        
+
         # Update progress as tasks complete (approximate tracking)
         if progress_tracker:
             for i, task_name in enumerate(CREW_TASK_NAMES, start=1):
                 if i <= len(tasks):
                     progress_tracker.update(task_name=task_name)
-        
+
         # Save research results to cache if caching is enabled and we didn't use cache
         if cache_enabled and not cached_research:
             cache_research_tasks = get_config_value("cache", "cache_research_tasks", True)
             cache_final_report = get_config_value("cache", "cache_final_report", True)
-            
+
             if cache_research_tasks or cache_final_report:
                 logger.info("💾 Saving research results to cache...")
                 _save_research_files_to_cache(product_name.strip())
@@ -324,7 +324,7 @@ def run_crew_for_product(
             cleanup_deliverable_source_files()
         except Exception as exc:
             logger.warning(f"Failed to compile deliverable file: {exc}")
-        
+
         if progress_tracker:
             progress_tracker.complete("All tasks completed!")
 

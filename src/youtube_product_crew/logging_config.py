@@ -5,16 +5,15 @@ Provides centralized logging setup with consistent formatting.
 
 # Standard library imports
 import logging
-import sys
 from pathlib import Path
-from typing import Optional
+import sys
 
 # Local application imports
 from .constants import LOG_DATE_FORMAT, LOG_FORMAT
 
 
 def setup_logging(
-    log_level: str = "INFO", log_file: Optional[str] = None, log_format: Optional[str] = None
+    log_level: str = "INFO", log_file: str | None = None, log_format: str | None = None
 ) -> logging.Logger:
     """
     Set up logging configuration for the application.
@@ -90,7 +89,7 @@ def setup_logging(
     return logger
 
 
-def get_logger(name: Optional[str] = None) -> logging.Logger:
+def get_logger(name: str | None = None) -> logging.Logger:
     """
     Get a logger instance for a specific module.
 

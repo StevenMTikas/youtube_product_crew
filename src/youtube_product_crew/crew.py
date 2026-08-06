@@ -4,12 +4,13 @@ CrewAI crew definition for YouTube Product Crew.
 
 # Standard library imports
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
+
+from crewai import Agent, Crew, Process, Task
+from crewai.project import CrewBase, agent, crew, task
 
 # Third-party imports
 import yaml
-from crewai import Agent, Crew, Process, Task
-from crewai.project import CrewBase, agent, crew, task
 
 # Local application imports
 from .constants import (
@@ -28,6 +29,7 @@ from .logging_config import get_logger
 from .tools.dalle_tool import DalleImageGeneratorTool
 from .utils import get_output_dir
 
+
 logger = get_logger(__name__)
 
 
@@ -35,16 +37,16 @@ logger = get_logger(__name__)
 class YoutubeProductCrew:
     """
     YouTube Product Crew for generating YouTube content.
-    
+
     Manages agents and tasks for creating YouTube video content including
     research reports, video scripts, SEO keywords, titles, descriptions, and
     image generation prompts. Uses CrewAI framework to orchestrate multiple
     AI agents working together to produce complete YouTube content packages.
-    
+
     The crew dynamically loads agent and task configurations from YAML files,
     creates and caches agent and task instances, and orchestrates the execution
     of multiple AI agents to generate comprehensive YouTube content for products.
-    
+
     Attributes:
         agents_config: Dictionary of agent configurations loaded from YAML file.
             Keys are agent names (e.g., "researcher", "script_writer"), values are
@@ -65,17 +67,17 @@ class YoutubeProductCrew:
             Tasks are created lazily when needed and cached for reuse.
     """
 
-    agents_config: Dict[str, Any]
-    tasks_config: Dict[str, Any]
+    agents_config: dict[str, Any]
+    tasks_config: dict[str, Any]
 
-    def __init__(self, product_name: Optional[str] = None) -> None:
+    def __init__(self, product_name: str | None = None) -> None:
         """
         Initialize the YouTube Product Crew.
-        
+
         Loads agent and task configurations from YAML files and initializes
         caches for agents and tasks. The product name is stored for use in
         task descriptions and context.
-        
+
         Args:
             product_name: Optional product name for the current crew execution.
                 If provided, this will be used to customize task descriptions
@@ -89,23 +91,23 @@ class YoutubeProductCrew:
 
         # Cache agents and tasks to avoid recreating them on each access, improving
         # performance and ensuring consistent instances throughout crew execution
-        self._agent_cache: Dict[str, Agent] = {}
-        self._task_cache: Dict[str, Task] = {}
+        self._agent_cache: dict[str, Agent] = {}
+        self._task_cache: dict[str, Task] = {}
 
         # Store product name to customize task descriptions and provide context
         # to agents during crew execution
-        self.product_name: Optional[str] = product_name
+        self.product_name: str | None = product_name
 
-    def _load_config(self, config_path: str) -> Dict[str, Any]:
+    def _load_config(self, config_path: str) -> dict[str, Any]:
         """
         Load YAML configuration file.
-        
+
         Args:
             config_path: Relative path to the YAML configuration file from this module.
-            
+
         Returns:
             Dictionary containing the parsed YAML configuration.
-            
+
         Raises:
             FileNotFoundError: When the configuration file doesn't exist.
             yaml.YAMLError: When the YAML file is malformed.
@@ -113,9 +115,9 @@ class YoutubeProductCrew:
             OSError: When there's an operating system error accessing the file.
         """
         full_path = Path(__file__).parent / config_path
-        
+
         try:
-            with open(full_path, "r", encoding="utf-8") as file:
+            with open(full_path, encoding="utf-8") as file:
                 try:
                     config_data = yaml.safe_load(file)
                     if config_data is None:
@@ -138,15 +140,15 @@ class YoutubeProductCrew:
     def _create_agent(self, agent_name: str) -> Agent:
         """
         Dynamically create an agent from configuration.
-        
+
         Uses caching to avoid recreating the same agent multiple times.
-        
+
         Args:
             agent_name: Name of the agent as defined in agents_config.
-            
+
         Returns:
             Agent instance configured according to the YAML configuration.
-            
+
         Raises:
             KeyError: When agent_name is not found in agents_config.
             ValueError: When agent configuration is invalid or missing required fields.
@@ -160,14 +162,14 @@ class YoutubeProductCrew:
             error_msg = f"Agent '{agent_name}' not found in agents configuration"
             logger.error(error_msg)
             raise KeyError(error_msg)
-        
+
         # Validate agent config is not empty
         agent_config = self.agents_config[agent_name]
         if not agent_config or not isinstance(agent_config, dict):
             error_msg = f"Invalid configuration for agent '{agent_name}': configuration must be a non-empty dictionary"
             logger.error(error_msg)
             raise ValueError(error_msg)
-        
+
         # Validate required fields in agent config
         required_fields = ["role", "goal", "backstory"]
         missing_fields = [field for field in required_fields if field not in agent_config or not agent_config[field]]
@@ -194,19 +196,19 @@ class YoutubeProductCrew:
             logger.error(error_msg)
             raise RuntimeError(error_msg) from e
 
-    def _process_task_config(self, task_name: str) -> Dict[str, Any]:
+    def _process_task_config(self, task_name: str) -> dict[str, Any]:
         """
         Process task configuration by removing agent reference.
-        
+
         The agent reference is removed because agents are assigned separately
         when creating tasks.
-        
+
         Args:
             task_name: Name of the task as defined in tasks_config.
-            
+
         Returns:
             Dictionary containing task configuration without agent reference.
-            
+
         Raises:
             KeyError: When task_name is not found in tasks_config.
             ValueError: When task configuration is invalid or missing required fields.
@@ -216,14 +218,14 @@ class YoutubeProductCrew:
             error_msg = f"Task '{task_name}' not found in tasks configuration"
             logger.error(error_msg)
             raise KeyError(error_msg)
-        
+
         # Validate task config is not empty
         task_config = self.tasks_config[task_name]
         if not task_config or not isinstance(task_config, dict):
             error_msg = f"Invalid configuration for task '{task_name}': configuration must be a non-empty dictionary"
             logger.error(error_msg)
             raise ValueError(error_msg)
-        
+
         # Create a copy to avoid modifying the original config
         try:
             task_config = task_config.copy()
@@ -231,11 +233,11 @@ class YoutubeProductCrew:
             error_msg = f"Cannot copy task configuration for '{task_name}': {e}"
             logger.error(error_msg)
             raise ValueError(error_msg) from e
-        
+
         # Remove agent reference if present (agents are assigned separately)
         if "agent" in task_config:
             del task_config["agent"]
-        
+
         # Validate required fields in task config
         required_fields = ["description", "expected_output"]
         missing_fields = [field for field in required_fields if field not in task_config or not task_config[field]]
@@ -243,24 +245,24 @@ class YoutubeProductCrew:
             error_msg = f"Task '{task_name}' configuration missing required fields: {', '.join(missing_fields)}"
             logger.error(error_msg)
             raise ValueError(error_msg)
-        
+
         return task_config
 
     def _create_task(
-        self, task_name: str, agent_name: str, output_file: Optional[str] = None, **kwargs: Any
+        self, task_name: str, agent_name: str, output_file: str | None = None, **kwargs: Any
     ) -> Task:
         """
         Dynamically create a task from configuration.
-        
+
         Args:
             task_name: Name of the task as defined in tasks_config.
             agent_name: Name of the agent to assign to this task.
             output_file: Optional path to file where task output should be saved.
             **kwargs: Additional keyword arguments to pass to Task constructor.
-            
+
         Returns:
             Task instance configured with the specified agent and output file.
-            
+
         Raises:
             KeyError: When task_name or agent_name is not found in configs.
             ValueError: When task configuration is invalid or missing required fields.
@@ -269,7 +271,7 @@ class YoutubeProductCrew:
         try:
             # Process and validate task configuration
             task_config = self._process_task_config(task_name)
-        except (KeyError, ValueError) as e:
+        except (KeyError, ValueError):
             # Re-raise config validation errors
             raise
 

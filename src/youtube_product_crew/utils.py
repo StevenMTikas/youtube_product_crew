@@ -3,21 +3,21 @@ Utility functions for YouTube Product Crew.
 """
 
 # Standard library imports
-import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+import re
+from typing import Any
 
 # Local application imports
 from .constants import (
     BACKGROUND_DIR,
     BACKGROUND_FILE_SUFFIX,
     BACKGROUND_SECTIONS,
-    DELIVERABLE_DIR,
     DELIVERABLE_FILE_SUFFIX,
     DELIVERABLE_SECTIONS,
     OUTPUT_DIR,
 )
 from .logging_config import get_logger
+
 
 logger = get_logger(__name__)
 
@@ -28,7 +28,7 @@ def get_project_root() -> Path:
 
     Returns:
         Path object pointing to the project root (where pyproject.toml is located)
-        
+
     Raises:
         FileNotFoundError: When the project root directory does not exist.
         OSError: When there's an operating system error resolving the path.
@@ -38,19 +38,19 @@ def get_project_root() -> Path:
     # path resolution regardless of where the script is executed from
     try:
         project_root = Path(__file__).parent.parent.parent.resolve()
-        
+
         # Validate that the path exists
         if not project_root.exists():
             error_msg = f"Project root directory does not exist: {project_root}"
             logger.error(error_msg)
             raise FileNotFoundError(error_msg)
-        
+
         # Validate that it's a directory
         if not project_root.is_dir():
             error_msg = f"Project root path is not a directory: {project_root}"
             logger.error(error_msg)
             raise NotADirectoryError(error_msg)
-        
+
         logger.debug(f"Project root resolved to: {project_root}")
         return project_root
     except (OSError, ValueError) as e:
@@ -68,7 +68,7 @@ def get_output_dir(subdir: str = "") -> str:
 
     Returns:
         Absolute path string to the output directory
-        
+
     Raises:
         PermissionError: When the directory cannot be created due to insufficient permissions.
         OSError: When there's an operating system error creating the directory.
@@ -92,7 +92,7 @@ def get_output_dir(subdir: str = "") -> str:
     return str(output_path)
 
 
-def normalize_keywords(keywords: str) -> Optional[str]:
+def normalize_keywords(keywords: str) -> str | None:
     """
     Normalize keywords by removing extra spaces and converting to lowercase.
 
@@ -108,7 +108,7 @@ def normalize_keywords(keywords: str) -> Optional[str]:
     return ", ".join([k.strip().lower() for k in keywords.split(",") if k.strip()])
 
 
-def validate_required_fields(fields: Dict[str, Any], required: List[str]) -> tuple[bool, str]:
+def validate_required_fields(fields: dict[str, Any], required: list[str]) -> tuple[bool, str]:
     """
     Validate that required fields are present and not empty.
 
@@ -292,7 +292,7 @@ def get_deliverable_file_path(product_name: str) -> Path:
     return get_deliverable_dir() / f"{slug}{DELIVERABLE_FILE_SUFFIX}"
 
 
-def persist_deliverable_sources(sections: Dict[str, Any]) -> None:
+def persist_deliverable_sources(sections: dict[str, Any]) -> None:
     """Persist deliverable components to their individual files."""
     for section_key, _, filename in DELIVERABLE_SECTIONS:
         if section_key not in sections:
@@ -363,7 +363,7 @@ def ensure_deliverable_filename(product_name: str, deliverable_file: Path) -> Pa
     return desired_path
 
 
-def persist_background_sources(sections: Dict[str, Any]) -> None:
+def persist_background_sources(sections: dict[str, Any]) -> None:
     """
     Persist background source content to their respective output files.
 

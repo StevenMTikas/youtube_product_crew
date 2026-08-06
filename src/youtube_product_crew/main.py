@@ -5,9 +5,9 @@ Main entry point for YouTube Product Crew application.
 
 # Standard library imports
 import os
+from pathlib import Path
 import sys
 import warnings
-from pathlib import Path
 
 # Third-party imports
 from dotenv import load_dotenv
@@ -17,6 +17,7 @@ from .constants import DEFAULT_HOST, DEFAULT_PORT, ENV_PORT, EXTERNAL_HOST
 from .crew import YoutubeProductCrew
 from .gui import launch_gui
 from .logging_config import get_logger
+
 
 # Load environment variables from .env file
 env_path = Path(__file__).parent.parent.parent / ".env"

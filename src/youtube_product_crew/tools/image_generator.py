@@ -4,17 +4,18 @@ DALL-E image generation tool for creating product images.
 
 # Standard library imports
 import os
+from pathlib import Path
 import re
 import sys
-from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 # Third-party imports
 import aiofiles
 import aiohttp
-import requests
 from dotenv import load_dotenv
 from openai import APIError, APITimeoutError, AsyncOpenAI, OpenAI, RateLimitError
+import requests
+
 
 # Local application imports
 try:
@@ -72,7 +73,7 @@ def sanitize_filename(text: str) -> str:
     return text[:100].strip("_")
 
 
-def extract_prompts_from_markdown(markdown_content: str) -> List[str]:
+def extract_prompts_from_markdown(markdown_content: str) -> list[str]:
     """
     Extract image prompts from the markdown output.
 
@@ -81,14 +82,14 @@ def extract_prompts_from_markdown(markdown_content: str) -> List[str]:
 
     Returns:
         List of extracted prompts
-        
+
     Raises:
         ValueError: When markdown content is empty or invalid.
     """
     if not markdown_content or not markdown_content.strip():
         logger.warning("Empty markdown content provided for prompt extraction")
         return []
-    
+
     prompts = []
 
     # Try to find prompts in various formats
@@ -99,7 +100,7 @@ def extract_prompts_from_markdown(markdown_content: str) -> List[str]:
 
     for line in lines:
         line_stripped = line.strip()
-        
+
         # Skip empty lines when not in a prompt
         if not line_stripped:
             if in_prompt and current_prompt:
@@ -175,13 +176,13 @@ def extract_prompts_from_markdown(markdown_content: str) -> List[str]:
 
 def generate_images_from_prompts(
     product_name: str,
-    prompts: List[str],
-    output_dir: Optional[str] = None,
+    prompts: list[str],
+    output_dir: str | None = None,
     model: str = DEFAULT_IMAGE_MODEL,
     size: str = DEFAULT_IMAGE_SIZE,
     quality: str = DEFAULT_IMAGE_QUALITY,
     start_index: int = 1,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     # Use absolute path from project root if not specified
     if output_dir is None:
         output_dir = get_output_dir("images")
@@ -402,12 +403,12 @@ def generate_images_from_prompts(
 
 def generate_images_from_file(
     product_name: str,
-    prompts_file: Optional[str] = None,
-    output_dir: Optional[str] = None,
+    prompts_file: str | None = None,
+    output_dir: str | None = None,
     model: str = DEFAULT_IMAGE_MODEL,
     size: str = DEFAULT_IMAGE_SIZE,
     quality: str = DEFAULT_IMAGE_QUALITY,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     # Use absolute paths from project root if not specified
     if prompts_file is None:
         prompts_file = str(Path(get_output_dir()) / OUTPUT_FILE_IMAGE_PROMPTS)
@@ -415,7 +416,7 @@ def generate_images_from_file(
         output_dir = get_output_dir("images")
     """
     Generate images from a prompts markdown file.
-    
+
     Args:
         product_name: Name of the product
         prompts_file: Path to the markdown file containing prompts
@@ -423,13 +424,13 @@ def generate_images_from_file(
         model: DALL-E model to use
         size: Image size
         quality: Image quality
-        
+
     Returns:
         Dictionary with generation results
     """
     # Read prompts file with comprehensive error handling
     try:
-        with open(prompts_file, "r", encoding="utf-8") as f:
+        with open(prompts_file, encoding="utf-8") as f:
             markdown_content = f.read()
     except FileNotFoundError:
         logger.error(f"Prompts file not found: {prompts_file}")
@@ -525,7 +526,7 @@ async def generate_single_image_async(
     model: str,
     size: str,
     quality: str,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Generate a single image asynchronously using the OpenAI Images API.
 
@@ -560,13 +561,12 @@ async def generate_single_image_async(
             logger.error(error_msg)
             return {"success": False, "error": error_msg}
 
-        async with aiohttp.ClientSession() as session:
-            async with session.get(image_url) as resp:
-                if resp.status != 200:
-                    error_msg = f"HTTP error downloading image: {resp.status}"
-                    logger.error(error_msg)
-                    return {"success": False, "error": error_msg}
-                content = await resp.read()
+        async with aiohttp.ClientSession() as session, session.get(image_url) as resp:
+            if resp.status != 200:
+                error_msg = f"HTTP error downloading image: {resp.status}"
+                logger.error(error_msg)
+                return {"success": False, "error": error_msg}
+            content = await resp.read()
 
         output_path = filepath.parent
         output_path.mkdir(parents=True, exist_ok=True)
@@ -582,13 +582,13 @@ async def generate_single_image_async(
 
 async def generate_images_from_prompts_async(
     product_name: str,
-    prompts: List[str],
+    prompts: list[str],
     output_dir: str,
     model: str = DEFAULT_IMAGE_MODEL,
     size: str = DEFAULT_IMAGE_SIZE,
     quality: str = DEFAULT_IMAGE_QUALITY,
     max_concurrent: int = 3,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """
     Generate multiple images concurrently using asynchronous API calls.
 

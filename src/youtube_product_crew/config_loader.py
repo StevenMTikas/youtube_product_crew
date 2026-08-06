@@ -7,7 +7,7 @@ way to manage configurable application settings without modifying code.
 
 # Standard library imports
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any
 
 # Third-party imports
 import yaml
@@ -16,27 +16,28 @@ import yaml
 from .constants import CONFIG_DIR
 from .logging_config import get_logger
 
+
 logger = get_logger(__name__)
 
 # Global config cache
-_config_cache: Optional[Dict[str, Any]] = None
+_config_cache: dict[str, Any] | None = None
 
 
-def load_config(config_file: str = "app_config.yaml") -> Dict[str, Any]:
+def load_config(config_file: str = "app_config.yaml") -> dict[str, Any]:
     """
     Load configuration from YAML file.
-    
+
     Loads configuration values from the specified YAML file in the config directory.
     Uses caching to avoid reloading the file on every access. The config file is
     loaded once and cached for subsequent access.
-    
+
     Args:
         config_file: Name of the configuration file (default: "app_config.yaml").
             File should be located in the config/ directory.
-            
+
     Returns:
         Dictionary containing configuration values organized by section.
-        
+
     Raises:
         FileNotFoundError: When the configuration file doesn't exist.
         yaml.YAMLError: When the YAML file is malformed.
@@ -44,23 +45,23 @@ def load_config(config_file: str = "app_config.yaml") -> Dict[str, Any]:
         OSError: When there's an operating system error accessing the file.
     """
     global _config_cache
-    
+
     # Return cached config if available
     if _config_cache is not None:
         return _config_cache
-    
+
     # Resolve config file path
     config_path = Path(__file__).parent.parent.parent / CONFIG_DIR / config_file
-    
+
     try:
-        with open(config_path, "r", encoding="utf-8") as file:
+        with open(config_path, encoding="utf-8") as file:
             try:
                 config_data = yaml.safe_load(file)
                 if config_data is None:
                     logger.warning(f"Configuration file '{config_file}' is empty or contains no data")
                     _config_cache = {}
                     return {}
-                
+
                 # Cache the config
                 _config_cache = config_data
                 logger.debug(f"Successfully loaded configuration from '{config_file}'")
@@ -83,15 +84,15 @@ def load_config(config_file: str = "app_config.yaml") -> Dict[str, Any]:
 def get_config_value(section: str, key: str, default: Any = None) -> Any:
     """
     Get a configuration value from a specific section.
-    
+
     Retrieves a configuration value from the loaded config dictionary. If the
     section or key doesn't exist, returns the default value.
-    
+
     Args:
         section: Configuration section name (e.g., "api", "database", "server").
         key: Configuration key name within the section.
         default: Default value to return if section or key doesn't exist.
-            
+
     Returns:
         Configuration value, or default if not found.
     """
@@ -109,7 +110,7 @@ def get_config_value(section: str, key: str, default: Any = None) -> Any:
 def reload_config() -> None:
     """
     Reload configuration from file, clearing the cache.
-    
+
     Forces the configuration to be reloaded from the file on the next access.
     Useful when configuration file has been updated and changes need to be
     picked up without restarting the application.

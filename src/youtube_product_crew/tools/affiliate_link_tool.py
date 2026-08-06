@@ -3,12 +3,12 @@ Custom tool for YouTube description writer to access affiliate links from the da
 """
 
 # Standard library imports
-from typing import Optional
 
 # Local application imports
 from ..affiliate_database import affiliate_db_manager
 from ..logging_config import get_logger
 from ..validation import validate_product_name
+
 
 logger = get_logger(__name__)
 
@@ -16,24 +16,24 @@ logger = get_logger(__name__)
 def affiliate_link_search_tool(product_name: str) -> str:
     """
     Search for affiliate link for a product in the database.
-    
+
     Retrieves affiliate link information for a given product and formats it
     as instructions for the YouTube description writer agent. Includes the
     affiliate URL, product details, and usage instructions.
-    
+
     Args:
         product_name: Name of the product to search for. Can be a partial match.
-        
+
     Returns:
         Formatted string containing affiliate link information and instructions.
         If no affiliate link is found, returns a message indicating no link was found.
         If an error occurs, returns an error message string.
-        
+
     Example:
         >>> result = affiliate_link_search_tool("Amazon Fire TV")
         >>> print(result)
         Found affiliate link for 'Amazon Fire TV':
-        
+
         **Product:** Amazon Fire TV 65" Omni Mini-LED Series
         **Affiliate Link:** https://example.com/affiliate-link
         ...
@@ -44,7 +44,7 @@ def affiliate_link_search_tool(product_name: str) -> str:
         if not product_name_valid:
             logger.error(f"Invalid product name in affiliate_link_search_tool: {product_name_error}")
             return f"Error: {product_name_error or 'Invalid product name'}"
-        
+
         # Get affiliate link from database
         affiliate_link = affiliate_db_manager.get_affiliate_link_by_product(product_name.strip())
 

@@ -7,7 +7,6 @@ to ensure data integrity and prevent security issues.
 
 # Standard library imports
 import re
-from typing import Optional, Tuple
 from urllib.parse import urlparse
 
 # Local application imports
@@ -19,6 +18,7 @@ from .constants import (
     MAX_URL_LENGTH,
 )
 from .logging_config import get_logger
+
 
 logger = get_logger(__name__)
 
@@ -39,7 +39,7 @@ PRODUCT_NAME_PATTERN = re.compile(r"^[a-zA-Z0-9\s\-_.,!?()&\"']+$")
 SAFE_STRING_PATTERN = re.compile(r"^[a-zA-Z0-9\s\-_.,!?()&:;'\"\/]+$")
 
 
-def validate_url(url: Optional[str], field_name: str = "URL") -> Tuple[bool, Optional[str]]:
+def validate_url(url: str | None, field_name: str = "URL") -> tuple[bool, str | None]:
     """
     Validate a URL string.
 
@@ -128,7 +128,7 @@ def validate_url(url: Optional[str], field_name: str = "URL") -> Tuple[bool, Opt
     return True, None
 
 
-def validate_product_name(product_name: Optional[str]) -> Tuple[bool, Optional[str]]:
+def validate_product_name(product_name: str | None) -> tuple[bool, str | None]:
     """
     Validate a product name string.
 
@@ -176,7 +176,7 @@ def validate_product_name(product_name: Optional[str]) -> Tuple[bool, Optional[s
     return True, None
 
 
-def validate_title(title: Optional[str], field_name: str = "Title") -> Tuple[bool, Optional[str]]:
+def validate_title(title: str | None, field_name: str = "Title") -> tuple[bool, str | None]:
     """
     Validate a title string.
 
@@ -218,7 +218,7 @@ def validate_title(title: Optional[str], field_name: str = "Title") -> Tuple[boo
     return True, None
 
 
-def validate_content_type(content_type: Optional[str]) -> Tuple[bool, Optional[str]]:
+def validate_content_type(content_type: str | None) -> tuple[bool, str | None]:
     """
     Validate a content type string.
 
@@ -252,7 +252,7 @@ def validate_content_type(content_type: Optional[str]) -> Tuple[bool, Optional[s
     return True, None
 
 
-def validate_keywords(keywords: Optional[str]) -> Tuple[bool, Optional[str]]:
+def validate_keywords(keywords: str | None) -> tuple[bool, str | None]:
     """
     Validate a keywords string.
 
@@ -304,8 +304,8 @@ def validate_keywords(keywords: Optional[str]) -> Tuple[bool, Optional[str]]:
 
 
 def validate_description(
-    description: Optional[str], field_name: str = "Description"
-) -> Tuple[bool, Optional[str]]:
+    description: str | None, field_name: str = "Description"
+) -> tuple[bool, str | None]:
     """
     Validate a description string.
 
@@ -343,7 +343,7 @@ def validate_description(
     return True, None
 
 
-def validate_category(category: Optional[str]) -> Tuple[bool, Optional[str]]:
+def validate_category(category: str | None) -> tuple[bool, str | None]:
     """
     Validate a category string.
 
@@ -389,8 +389,8 @@ def validate_category(category: Optional[str]) -> Tuple[bool, Optional[str]]:
 
 
 def validate_id(
-    id_value: Optional[str], field_name: str = "ID"
-) -> Tuple[bool, Optional[int], Optional[str]]:
+    id_value: str | None, field_name: str = "ID"
+) -> tuple[bool, int | None, str | None]:
     """
     Validate an ID string and convert to integer.
 
@@ -428,7 +428,7 @@ def validate_id(
         return False, None, f"{field_name} must be a valid integer"
 
 
-def validate_search_term(search_term: Optional[str]) -> Tuple[bool, Optional[str]]:
+def validate_search_term(search_term: str | None) -> tuple[bool, str | None]:
     """
     Validate a search term string.
 
@@ -468,7 +468,7 @@ def validate_search_term(search_term: Optional[str]) -> Tuple[bool, Optional[str
     return True, None
 
 
-def validate_affiliate_url(affiliate_url: Optional[str]) -> Tuple[bool, Optional[str]]:
+def validate_affiliate_url(affiliate_url: str | None) -> tuple[bool, str | None]:
     """
     Validate an affiliate URL string.
 

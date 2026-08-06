@@ -5,7 +5,7 @@ Base database manager with generic CRUD operations.
 # Standard library imports
 from contextlib import contextmanager
 from datetime import UTC, datetime
-from typing import Any, Generic, List, Optional, Type, TypeVar
+from typing import Any, Generic, TypeVar
 
 # Third-party imports
 from sqlalchemy import create_engine, or_
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 # Local application imports
 from .logging_config import get_logger
+
 
 logger = get_logger(__name__)
 
@@ -25,14 +26,14 @@ T = TypeVar("T")
 class BaseDBManager(Generic[T]):
     """Generic database manager with CRUD operations."""
 
-    def __init__(self, database_url: str, model_class: Type[T]) -> None:
+    def __init__(self, database_url: str, model_class: type[T]) -> None:
         """
         Initialize the database manager.
 
         Args:
             database_url: SQLAlchemy database URL
             model_class: The SQLAlchemy model class to manage
-            
+
         Raises:
             ValueError: When database_url is invalid or empty.
             SQLAlchemyError: When database connection fails.
@@ -42,11 +43,11 @@ class BaseDBManager(Generic[T]):
         if not database_url or not database_url.strip():
             logger.error("Database URL is empty or invalid")
             raise ValueError("Database URL cannot be empty")
-        
+
         try:
             self.engine = create_engine(database_url, echo=False)
             self.SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=self.engine)
-            self.model_class: Type[T] = model_class
+            self.model_class: type[T] = model_class
         except Exception as e:
             logger.error(f"Failed to create database engine with URL '{database_url[:50]}...': {e}")
             raise SQLAlchemyError(f"Failed to create database engine: {e}") from e
@@ -56,7 +57,7 @@ class BaseDBManager(Generic[T]):
             Base.metadata.create_all(bind=self.engine)
         except PermissionError as e:
             logger.error(f"Permission denied creating database tables: {e}")
-            raise PermissionError(f"Cannot create database tables: permission denied") from e
+            raise PermissionError("Cannot create database tables: permission denied") from e
         except OSError as e:
             logger.error(f"OS error creating database tables: {e}")
             raise OSError(f"Error creating database tables: {e}") from e
@@ -81,13 +82,13 @@ class BaseDBManager(Generic[T]):
     def add(self, **kwargs: Any) -> T:
         """
         Add a new record to the database.
-        
+
         Args:
             **kwargs: Field values for the new record.
-            
+
         Returns:
             The newly created record instance.
-            
+
         Raises:
             IntegrityError: When a database constraint is violated (e.g., unique constraint).
             SQLAlchemyError: When a database operation fails.
@@ -120,7 +121,7 @@ class BaseDBManager(Generic[T]):
             logger.error(f"Unexpected error while adding record: {e}")
             raise SQLAlchemyError(f"Unexpected database error: {e}") from e
 
-    def get_all(self, active_only: bool = True, **filters: Any) -> List[T]:
+    def get_all(self, active_only: bool = True, **filters: Any) -> list[T]:
         """Get all records from the database with optional filters."""
         with self.get_session() as session:
             query = session.query(self.model_class)
@@ -145,7 +146,7 @@ class BaseDBManager(Generic[T]):
                 session.expunge(obj)
             return results
 
-    def get_by_id(self, record_id: int) -> Optional[T]:
+    def get_by_id(self, record_id: int) -> T | None:
         """Get a specific record by ID."""
         with self.get_session() as session:
             result = (
@@ -155,17 +156,17 @@ class BaseDBManager(Generic[T]):
                 session.expunge(result)
             return result
 
-    def update(self, record_id: int, **kwargs: Any) -> Optional[T]:
+    def update(self, record_id: int, **kwargs: Any) -> T | None:
         """
         Update a record in the database.
-        
+
         Args:
             record_id: ID of the record to update.
             **kwargs: Field values to update.
-            
+
         Returns:
             The updated record instance, or None if record not found.
-            
+
         Raises:
             IntegrityError: When a database constraint is violated (e.g., unique constraint).
             SQLAlchemyError: When a database operation fails.
@@ -213,13 +214,13 @@ class BaseDBManager(Generic[T]):
     def delete(self, record_id: int) -> bool:
         """
         Delete a record from the database.
-        
+
         Args:
             record_id: ID of the record to delete.
-            
+
         Returns:
             True if record was deleted, False if record not found.
-            
+
         Raises:
             IntegrityError: When a database constraint prevents deletion (e.g., foreign key constraint).
             SQLAlchemyError: When a database operation fails.
@@ -250,7 +251,7 @@ class BaseDBManager(Generic[T]):
             logger.error(f"Unexpected error while deleting record ID {record_id}: {e}")
             raise SQLAlchemyError(f"Unexpected database error: {e}") from e
 
-    def search(self, search_term: str, search_fields: List[str]) -> List[T]:
+    def search(self, search_term: str, search_fields: list[str]) -> list[T]:
         """
         Search records by multiple fields.
 

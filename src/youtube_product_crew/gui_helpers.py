@@ -10,7 +10,7 @@ Note on Return Values:
 """
 
 # Standard library imports
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any
 
 # Third-party imports
 from sqlalchemy.exc import SQLAlchemyError
@@ -19,15 +19,16 @@ from sqlalchemy.exc import SQLAlchemyError
 from .logging_config import get_logger
 from .utils import format_error, format_success, normalize_keywords
 
+
 logger = get_logger(__name__)
 
 
 def generic_add_interface(
-    db_manager: Any, add_method: str, field_mapping: Dict[str, str], required_fields: List[str], **kwargs: Any
+    db_manager: Any, add_method: str, field_mapping: dict[str, str], required_fields: list[str], **kwargs: Any
 ) -> str:
     """
     Generic add interface for database records via GUI.
-    
+
     Validates required fields, normalizes data (especially keywords), and
     calls the database manager's add method. Returns formatted success or
     error messages suitable for display in the GUI.
@@ -40,11 +41,11 @@ def generic_add_interface(
         required_fields: List of required field names (using GUI field names).
             These fields must be present and non-empty.
         **kwargs: Field values from GUI, keyed by GUI field names.
-            
+
     Returns:
         Formatted success message with record ID if successful, or formatted
         error message if validation fails or an error occurs.
-        
+
     Raises:
         AttributeError: When add_method doesn't exist on db_manager.
         Exception: Any exception raised by the database manager's add method
@@ -91,11 +92,11 @@ def generic_add_interface(
 
 
 def generic_get_interface(
-    db_manager: Any, get_method: str, display_fields: List[str], **filters: Any
-) -> List[List[str]]:
+    db_manager: Any, get_method: str, display_fields: list[str], **filters: Any
+) -> list[list[str]]:
     """
     Generic get/list interface for database records via GUI.
-    
+
     Retrieves records from the database and formats them as a list of rows
     for display in a Gradio Dataframe. Each row is a list of string values
     corresponding to the display_fields.
@@ -107,12 +108,12 @@ def generic_get_interface(
             These should be valid attributes of the database model.
         **filters: Optional filter parameters to pass to the get method.
             Common filters include content_type, active_only, etc.
-            
+
     Returns:
         List of rows, where each row is a list of string values. Boolean values
         are converted to "Active"/"Inactive", None values become empty strings.
         If an error occurs, returns a single row with an error message.
-        
+
     Raises:
         AttributeError: When get_method doesn't exist on db_manager.
         Exception: Any exception raised by the database manager's get method
@@ -169,13 +170,13 @@ def generic_get_interface(
 def generic_search_interface(
     db_manager: Any,
     search_method: str,
-    display_fields: List[str],
+    display_fields: list[str],
     search_term: str,
-    fallback_get_method: Optional[str] = None,
-) -> List[List[str]]:
+    fallback_get_method: str | None = None,
+) -> list[list[str]]:
     """
     Generic search interface for database records via GUI.
-    
+
     Searches records in the database using the provided search term and formats
     results for display. If the search term is empty and a fallback method is
     provided, calls the fallback method instead.
@@ -191,13 +192,13 @@ def generic_search_interface(
         fallback_get_method: Optional method name to call if search_term is empty.
             If provided and search_term is empty/whitespace, calls this method
             instead of search_method.
-            
+
     Returns:
         List of rows matching the search term, where each row is a list of string
         values. Boolean values are converted to "Active"/"Inactive", None values
         become empty strings. If an error occurs, returns a single row with an
         error message.
-        
+
     Raises:
         AttributeError: When search_method or fallback_get_method doesn't exist
             on db_manager.
@@ -235,11 +236,11 @@ def generic_search_interface(
 
 
 def generic_update_interface(
-    db_manager: Any, update_method: str, id_value: str, field_mapping: Dict[str, str], **kwargs: Any
+    db_manager: Any, update_method: str, id_value: str, field_mapping: dict[str, str], **kwargs: Any
 ) -> str:
     """
     Generic update interface for database records via GUI.
-    
+
     Validates the record ID, normalizes field values (especially keywords),
     and calls the database manager's update method. Returns formatted success
     or error messages suitable for display in the GUI.
@@ -254,12 +255,12 @@ def generic_update_interface(
             Keys are GUI field names, values are database field names.
         **kwargs: Field values from GUI, keyed by GUI field names.
             Only non-empty values are included in the update.
-            
+
     Returns:
         Formatted success message with record ID and display name if successful,
         or formatted error message if validation fails, record not found, or
         an error occurs.
-        
+
     Raises:
         ValueError: When id_value cannot be converted to an integer.
             This is caught and returned as an error message string.
@@ -317,7 +318,7 @@ def generic_update_interface(
 def generic_delete_interface(db_manager: Any, delete_method: str, id_value: str) -> str:
     """
     Generic delete interface for database records via GUI.
-    
+
     Validates the record ID and calls the database manager's delete method.
     Returns formatted success or error messages suitable for display in the GUI.
 
@@ -327,12 +328,12 @@ def generic_delete_interface(db_manager: Any, delete_method: str, id_value: str)
             (e.g., "delete_url").
         id_value: String representation of the record ID to delete.
             Must be a valid integer when converted.
-            
+
     Returns:
         Formatted success message with record ID if deletion was successful,
         or formatted error message if validation fails, record not found, or
         an error occurs.
-        
+
     Raises:
         ValueError: When id_value cannot be converted to an integer.
             This is caught and returned as an error message string.
