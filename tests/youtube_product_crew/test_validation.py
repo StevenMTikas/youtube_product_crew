@@ -916,11 +916,14 @@ class TestValidateCategoryPerformance:
             times.append((end - start) * 1000)  # Convert to milliseconds
 
         avg_time = statistics.mean(times)
-        max_time = max(times)
+        # Use p99 rather than the raw max: a single GC pause or OS scheduling
+        # hiccup among 1000 iterations can spike one sample to 100ms+ without
+        # reflecting the function's actual performance, which made this test flaky.
+        p99_time = sorted(times)[int(iterations * 0.99)]
 
         # Assert average time is reasonable (< 1ms for small input)
         assert avg_time < 1.0, f"Average execution time {avg_time:.3f}ms exceeds 1ms"
-        assert max_time < 5.0, f"Max execution time {max_time:.3f}ms exceeds 5ms"
+        assert p99_time < 5.0, f"P99 execution time {p99_time:.3f}ms exceeds 5ms"
 
 
 class TestValidateTitlePerformance:

@@ -66,6 +66,7 @@ class TestSetupUnicodeHandling:
 class TestRunCrewForProduct:
     """Test cases for run_crew_for_product() function."""
 
+    @patch("youtube_product_crew.utils.get_project_root")
     @patch("youtube_product_crew.crew.YoutubeProductCrew")
     @patch("youtube_product_crew.crew_runner.setup_unicode_handling")
     @patch("youtube_product_crew.crew_runner.validate_product_name")
@@ -76,8 +77,11 @@ class TestRunCrewForProduct:
         mock_validate: MagicMock,
         mock_setup_unicode: MagicMock,
         mock_crew_class: MagicMock,
+        mock_project_root: MagicMock,
+        tmp_path: Path,
     ) -> None:
         """Test run_crew_for_product with valid product name."""
+        mock_project_root.return_value = tmp_path  # Keep background/output writes off the real repo
         mock_validate.return_value = (True, None)
         mock_get_config.return_value = False  # Cache disabled
         mock_crew_instance = MagicMock()
@@ -156,6 +160,7 @@ class TestRunCrewForProduct:
         assert result["success"] is False
         assert "invalid" in result["message"].lower()
 
+    @patch("youtube_product_crew.utils.get_project_root")
     @patch("youtube_product_crew.crew.YoutubeProductCrew")
     @patch("youtube_product_crew.crew_runner.setup_unicode_handling")
     @patch("youtube_product_crew.crew_runner.validate_product_name")
@@ -166,8 +171,11 @@ class TestRunCrewForProduct:
         mock_validate: MagicMock,
         mock_setup_unicode: MagicMock,
         mock_crew_class: MagicMock,
+        mock_project_root: MagicMock,
+        tmp_path: Path,
     ) -> None:
         """Test run_crew_for_product uses cached research when available."""
+        mock_project_root.return_value = tmp_path  # Keep background/output writes off the real repo
         mock_validate.return_value = (True, None)
         mock_get_config.return_value = True  # Cache enabled
         mock_crew_instance = MagicMock()
@@ -185,6 +193,7 @@ class TestRunCrewForProduct:
             result = crew_runner.run_crew_for_product("Test Product")
             assert result["success"] is True
 
+    @patch("youtube_product_crew.utils.get_project_root")
     @patch("youtube_product_crew.crew.YoutubeProductCrew")
     @patch("youtube_product_crew.crew_runner.setup_unicode_handling")
     @patch("youtube_product_crew.crew_runner.validate_product_name")
@@ -195,8 +204,11 @@ class TestRunCrewForProduct:
         mock_validate: MagicMock,
         mock_setup_unicode: MagicMock,
         mock_crew_class: MagicMock,
+        mock_project_root: MagicMock,
+        tmp_path: Path,
     ) -> None:
         """Test performance of run_crew_for_product (mocked)."""
+        mock_project_root.return_value = tmp_path  # Keep background/output writes off the real repo
         mock_validate.return_value = (True, None)
         mock_get_config.return_value = False
         mock_crew_instance = MagicMock()
