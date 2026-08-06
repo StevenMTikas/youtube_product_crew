@@ -14,7 +14,7 @@ Note on Return Values:
 
 # Standard library imports
 import asyncio
-from typing import AsyncGenerator, Callable, Generator, Optional, Tuple
+from collections.abc import AsyncGenerator, Callable, Generator
 
 # Third-party imports
 import gradio as gr
@@ -32,15 +32,16 @@ from .validation import (
     validate_product_name,
 )
 
+
 logger = get_logger(__name__)
 
 
-def reset_form() -> Tuple[str, str, str, str, str]:
+def reset_form() -> tuple[str, str, str, str, str]:
     """
     Reset all form fields to empty values.
-    
+
     Used by the GUI to clear form fields when the reset button is clicked.
-    
+
     Returns:
         Tuple of five empty strings corresponding to the form fields:
         (product_name, affiliate_url, product_description, category, output)
@@ -57,21 +58,21 @@ def run_crew_with_affiliate_link(
 ) -> Generator[str, None, None]:
     """
     Run the YouTube Product Crew with a specific product and add affiliate link.
-    
+
     This function performs two main operations:
     1. Adds the affiliate link to the database (if not already present)
     2. Runs the full YouTube Product Crew workflow to generate content
-    
+
     Uses Gradio progress tracking to show real-time progress during execution.
     All output files are saved to the 'output/' folder.
-    
+
     Args:
         product_name: Name of the product to generate content for. Must be non-empty.
         affiliate_url: Affiliate URL for the product. Must be non-empty.
         product_description: Optional description of the product.
         category: Optional category for the product.
         progress: Gradio Progress object for tracking execution progress.
-        
+
     Yields:
         Progress updates as formatted strings containing:
         - Success/warning messages for affiliate link addition
@@ -91,14 +92,14 @@ def run_crew_with_affiliate_link(
         if not affiliate_url_valid:
             yield format_error(affiliate_url_error or "Invalid affiliate URL")
             return
-        
+
         # Validate optional inputs if provided
         if product_description and product_description.strip():
             description_valid, description_error = validate_description(product_description, "Product description")
             if not description_valid:
                 yield format_error(description_error or "Invalid product description")
                 return
-        
+
         if category and category.strip():
             category_valid, category_error = validate_category(category)
             if not category_valid:
@@ -112,9 +113,9 @@ def run_crew_with_affiliate_link(
                 """Callback for progress updates."""
                 if progress:
                     progress(current / total, desc=message)
-            
+
             progress_tracker = ProgressTracker(progress_callback=progress_callback)
-        
+
         result_messages = []
         yield "🚀 Starting crew execution...\n\n"
 
@@ -122,7 +123,7 @@ def run_crew_with_affiliate_link(
         try:
             if progress:
                 progress(0.05, desc="Adding affiliate link to database...")
-            
+
             affiliate_link = affiliate_db_manager.add_affiliate_link(
                 product_name=product_name.strip(),
                 affiliate_url=affiliate_url.strip(),
@@ -145,7 +146,7 @@ def run_crew_with_affiliate_link(
             from .crew_runner import run_crew_for_product
 
             yield "\n".join(result_messages) + "\n\n🎬 Running Product Crew...\n\n"
-            
+
             # Run crew with progress tracking
             result = run_crew_for_product(
                 product_name.strip(),
@@ -191,7 +192,7 @@ async def run_crew_with_affiliate_link_async(
     affiliate_url: str,
     product_description: str,
     category: str,
-    progress_callback: Optional[Callable[[int, int, str], None]] = None,
+    progress_callback: Callable[[int, int, str], None] | None = None,
 ) -> AsyncGenerator[str, None]:
     """
     Run the Product Crew asynchronously with affiliate link support.
@@ -209,8 +210,8 @@ async def run_crew_with_affiliate_link_async(
     """
 
     def _validate_optional_field(
-        value: str, validator: Callable[[str], Tuple[bool, Optional[str]]], label: str
-    ) -> Optional[str]:
+        value: str, validator: Callable[[str], tuple[bool, str | None]], label: str
+    ) -> str | None:
         """Validate optional text input if present."""
         if value and value.strip():
             valid, error = validator(value)
@@ -335,6 +336,11 @@ async def run_crew_with_affiliate_link_async(
                 )
 
             result_messages.append("\n🎬 Your YouTube content is ready!")
+
+            research_errors = result.get("research_errors") or []
+            if research_errors:
+                warning_block = "\n".join(research_errors)
+                result_messages.append(format_warning(f"⚠️ Some research tasks reported issues:\n{warning_block}"))
 
             content_errors = result.get("content_errors") or []
             if content_errors:

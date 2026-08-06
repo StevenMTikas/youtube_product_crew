@@ -8,7 +8,7 @@ coordinate a hybrid execution pipeline for the full crew workflow.
 
 # Standard library imports
 import asyncio
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 # Third-party imports
 from crewai import Crew, Process
@@ -32,6 +32,7 @@ from .utils import (
     persist_deliverable_sources,
 )
 
+
 logger = get_logger(__name__)
 
 
@@ -39,8 +40,8 @@ async def _run_task_async(
     task: Any,
     task_name: str,
     product_name: str,
-    progress_tracker: Optional[ProgressTracker] = None,
-) -> Tuple[str, Any]:
+    progress_tracker: ProgressTracker | None = None,
+) -> tuple[str, Any]:
     """
     Execute a CrewAI task in a background thread by creating a mini-crew.
 
@@ -102,8 +103,8 @@ async def _run_task_async(
 
 
 async def run_research_agents_parallel(
-    product_name: str, progress_tracker: Optional[ProgressTracker] = None
-) -> Dict[str, Any]:
+    product_name: str, progress_tracker: ProgressTracker | None = None
+) -> tuple[dict[str, Any], list[str]]:
     """
     Run the three research agents in parallel using an event loop executor.
 
@@ -112,12 +113,16 @@ async def run_research_agents_parallel(
         progress_tracker: Optional tracker for reporting task progress.
 
     Returns:
-        Dictionary containing task names mapped to their outputs.
+        Tuple of (results, errors). results maps task names to their outputs
+        for tasks that succeeded; errors contains a message per task that
+        raised, so callers can surface partial-failure to the user instead
+        of silently receiving a results dict with missing keys.
     """
     from .crew import YoutubeProductCrew
 
     crew_instance = YoutubeProductCrew(product_name=product_name)
 
+    task_names = ["openai_research", "deepseek_research", "gemini_research"]
     openai_task = crew_instance.openai_research()
     deepseek_task = crew_instance.deepseek_research()
     gemini_task = crew_instance.gemini_research()
@@ -129,21 +134,23 @@ async def run_research_agents_parallel(
         return_exceptions=True,
     )
 
-    research_results: Dict[str, Any] = {}
-    for item in results:
+    research_results: dict[str, Any] = {}
+    research_errors: list[str] = []
+    for task_name, item in zip(task_names, results, strict=False):
         if isinstance(item, Exception):
-            logger.error(f"Research task failed: {item}")
+            logger.error(f"Research task '{task_name}' failed: {item}")
+            research_errors.append(f"{task_name}: {item}")
             continue
 
-        task_name, output = item
+        _, output = item
         research_results[task_name] = output
 
-    return research_results
+    return research_results, research_errors
 
 
 async def run_crew_hybrid(
-    product_name: str, progress_tracker: Optional[ProgressTracker] = None
-) -> Dict[str, Any]:
+    product_name: str, progress_tracker: ProgressTracker | None = None
+) -> dict[str, Any]:
     """
     Execute the crew workflow using a hybrid parallel/sequential pipeline.
 
@@ -166,7 +173,9 @@ async def run_crew_hybrid(
     if progress_tracker:
         progress_tracker.start("Running research agents in parallel...")
 
-    research_results = await run_research_agents_parallel(product_name, progress_tracker)
+    research_results, research_errors = await run_research_agents_parallel(
+        product_name, progress_tracker
+    )
 
     if progress_tracker:
         progress_tracker.update(task_name="Synthesizing research...")
@@ -196,7 +205,7 @@ async def run_crew_hybrid(
 
     raw_content_results = await asyncio.gather(*content_tasks, return_exceptions=True)
 
-    content_results: Dict[str, Any] = {}
+    content_results: dict[str, Any] = {}
     content_errors = []
     for item in raw_content_results:
         if isinstance(item, Exception):
@@ -217,7 +226,7 @@ async def run_crew_hybrid(
 
     prompt_list = extract_prompts_from_markdown(prompt_text)
 
-    images_result: Dict[str, Any] = {
+    images_result: dict[str, Any] = {
         "success": [],
         "failed": [],
         "total_prompts": 0,
@@ -252,7 +261,7 @@ async def run_crew_hybrid(
     persist_deliverable_sources(content_results)
 
     normalized_product_name = product_name.strip()
-    background_file: Optional[str] = None
+    background_file: str | None = None
     try:
         compiled_path = compile_background_file(normalized_product_name)
         compiled_path = ensure_background_filename(normalized_product_name, compiled_path)
@@ -261,7 +270,7 @@ async def run_crew_hybrid(
     except Exception as exc:
         logger.warning(f"Failed to compile background insights file: {exc}")
 
-    deliverable_file: Optional[str] = None
+    deliverable_file: str | None = None
     try:
         deliverable_path = compile_deliverable_file(normalized_product_name)
         deliverable_path = ensure_deliverable_filename(normalized_product_name, deliverable_path)
@@ -277,6 +286,7 @@ async def run_crew_hybrid(
         "success": True,
         "message": "Crew execution completed",
         "research": research_results,
+        "research_errors": research_errors,
         "final_report": final_report,
         "content": content_results,
         "content_errors": content_errors,
@@ -286,7 +296,7 @@ async def run_crew_hybrid(
     }
 
 
-def _format_image_generation_summary(images_result: Dict[str, Any]) -> str:
+def _format_image_generation_summary(images_result: dict[str, Any]) -> str:
     """
     Format async image generation results into a markdown summary.
 

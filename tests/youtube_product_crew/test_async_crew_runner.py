@@ -37,13 +37,44 @@ async def test_run_research_agents_parallel_returns_expected_map() -> None:
         crew_instance.deepseek_research.return_value = _StubTask("deepseek_research")
         crew_instance.gemini_research.return_value = _StubTask("gemini_research")
 
-        results = await async_crew_runner.run_research_agents_parallel("Test Product")
+        results, errors = await async_crew_runner.run_research_agents_parallel("Test Product")
 
         assert results == {
             "openai_research": "openai_research result for Test Product",
             "deepseek_research": "deepseek_research result for Test Product",
             "gemini_research": "gemini_research result for Test Product",
         }
+        assert errors == []
+
+
+@pytest.mark.asyncio
+async def test_run_research_agents_parallel_reports_failed_task() -> None:
+    """A failed research task should be reported in errors, not silently dropped."""
+
+    async def fake_run_task_async(task, task_name, product_name, progress_tracker=None):
+        """Fail the deepseek task while the others succeed."""
+        if task_name == "deepseek_research":
+            raise RuntimeError("deepseek API timeout")
+        return task_name, f"{task_name} result for {product_name}"
+
+    with patch("youtube_product_crew.crew.YoutubeProductCrew") as mock_crew, patch(
+        "youtube_product_crew.async_crew_runner._run_task_async",
+        side_effect=fake_run_task_async,
+    ):
+        crew_instance = mock_crew.return_value
+        crew_instance.openai_research.return_value = _StubTask("openai_research")
+        crew_instance.deepseek_research.return_value = _StubTask("deepseek_research")
+        crew_instance.gemini_research.return_value = _StubTask("gemini_research")
+
+        results, errors = await async_crew_runner.run_research_agents_parallel("Test Product")
+
+        assert results == {
+            "openai_research": "openai_research result for Test Product",
+            "gemini_research": "gemini_research result for Test Product",
+        }
+        assert len(errors) == 1
+        assert "deepseek_research" in errors[0]
+        assert "deepseek API timeout" in errors[0]
 
 
 @pytest.mark.asyncio
@@ -81,7 +112,7 @@ async def test_run_crew_hybrid_returns_compiled_files(tmp_path: Path) -> None:
 
     with patch("youtube_product_crew.crew.YoutubeProductCrew") as mock_crew, patch(
         "youtube_product_crew.async_crew_runner.run_research_agents_parallel",
-        AsyncMock(return_value=research_results),
+        AsyncMock(return_value=(research_results, [])),
     ), patch(
         "youtube_product_crew.async_crew_runner._run_task_async", side_effect=fake_run_task_async
     ), patch(
@@ -117,6 +148,7 @@ async def test_run_crew_hybrid_returns_compiled_files(tmp_path: Path) -> None:
     assert result["success"] is True
     assert result["background_file"] == str(background_path)
     assert result["deliverable_file"] == str(deliverable_path)
+    assert result["research_errors"] == []
     mock_persist_bg.assert_called_once()
     mock_persist_deliverable.assert_called_once()
 
