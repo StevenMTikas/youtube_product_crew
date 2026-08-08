@@ -4,7 +4,7 @@ Base database manager with generic CRUD operations.
 
 # Standard library imports
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any, Generic, TypeVar
 
 # Third-party imports
@@ -186,7 +186,7 @@ class BaseDBManager(Generic[T]):
 
                         # Update timestamp if available
                         if hasattr(record, "updated_at"):
-                            record.updated_at = datetime.now(UTC)
+                            record.updated_at = datetime.now(timezone.utc)
 
                         session.flush()
                         session.refresh(record)

@@ -6,7 +6,7 @@ and task metrics, including aggregations and analytics.
 """
 
 # Standard library imports
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -373,7 +373,7 @@ class MetricsDBManager(BaseDBManager[ExecutionMetric]):
             Dictionary with daily metrics.
         """
         if date is None:
-            date = datetime.now(UTC)
+            date = datetime.now(timezone.utc)
 
         # Set to start of day
         start_date = date.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -438,7 +438,7 @@ class MetricsDBManager(BaseDBManager[ExecutionMetric]):
         Raises:
             ValueError: If month is not between 1 and 12.
         """
-        now = datetime.now(UTC)
+        now = datetime.now(timezone.utc)
         year = year or now.year
         month = month or now.month
 
@@ -446,12 +446,12 @@ class MetricsDBManager(BaseDBManager[ExecutionMetric]):
             raise ValueError(f"Month must be between 1 and 12, got {month}")
 
         # Calculate start and end dates for the month
-        start_date = datetime(year, month, 1, tzinfo=UTC)
+        start_date = datetime(year, month, 1, tzinfo=timezone.utc)
 
         if month == 12:
-            end_date = datetime(year + 1, 1, 1, tzinfo=UTC)
+            end_date = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
         else:
-            end_date = datetime(year, month + 1, 1, tzinfo=UTC)
+            end_date = datetime(year, month + 1, 1, tzinfo=timezone.utc)
 
         with self.get_session() as session:
             executions = session.query(ExecutionMetric).filter(

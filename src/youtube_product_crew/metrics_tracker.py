@@ -6,7 +6,7 @@ including execution time, per-task timing, success rates, and cache performance.
 """
 
 # Standard library imports
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 
 # Third-party imports
@@ -48,7 +48,7 @@ class ExecutionMetric(Base):
     failed_tasks = Column(Integer, default=0)
 
     # Timestamps
-    created_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     def __repr__(self) -> str:
         """String representation of the metric record."""
@@ -81,7 +81,7 @@ class TaskMetric(Base):
     agent_name = Column(String(100), nullable=True)
 
     # Timestamps
-    created_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     def __repr__(self) -> str:
         """String representation of the task metric record."""
@@ -278,7 +278,7 @@ class MetricsCollector:
             raise ValueError("duration cannot be negative")
 
         # Create execution summary
-        now = datetime.now(UTC)
+        now = datetime.now(timezone.utc)
         start_time = now
         end_time = now
 

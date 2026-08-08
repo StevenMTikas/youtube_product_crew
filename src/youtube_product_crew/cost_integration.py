@@ -7,7 +7,7 @@ other API calls.
 """
 
 # Standard library imports
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 import uuid
 
@@ -39,7 +39,7 @@ class ExecutionCostContext:
         self.product_name = product_name
         self.tracker = CostTracker()
         self.db_manager = CostDBManager()
-        self.start_time = datetime.now(UTC)
+        self.start_time = datetime.now(timezone.utc)
         self.total_cost = 0.0
 
         logger.info(f"Started cost tracking for execution {self.execution_id}")
@@ -52,7 +52,7 @@ class ExecutionCostContext:
         Returns:
             Unique execution ID string.
         """
-        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         unique_id = str(uuid.uuid4())[:8]
         return f"exec_{timestamp}_{unique_id}"
 
@@ -166,7 +166,7 @@ class ExecutionCostContext:
         Returns:
             Dictionary with execution cost summary.
         """
-        execution_time = (datetime.now(UTC) - self.start_time).total_seconds()
+        execution_time = (datetime.now(timezone.utc) - self.start_time).total_seconds()
 
         # Get breakdowns from database
         cost_by_agent = self.db_manager.get_cost_by_agent(self.execution_id)

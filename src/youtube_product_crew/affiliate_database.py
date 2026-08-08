@@ -3,7 +3,7 @@ Database models and utilities for affiliate links management.
 """
 
 # Standard library imports
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 from typing import Any
@@ -49,8 +49,8 @@ class AffiliateLink(Base):
     product_description = Column(Text, nullable=True)
     category = Column(String(100), nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
-    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def __init__(self, **kwargs: Any) -> None:
         """
@@ -68,9 +68,9 @@ class AffiliateLink(Base):
 
         # Set default timestamps if not provided
         if "created_at" not in kwargs:
-            kwargs["created_at"] = datetime.now(UTC)
+            kwargs["created_at"] = datetime.now(timezone.utc)
         if "updated_at" not in kwargs:
-            kwargs["updated_at"] = datetime.now(UTC)
+            kwargs["updated_at"] = datetime.now(timezone.utc)
 
         super().__init__(**kwargs)
 

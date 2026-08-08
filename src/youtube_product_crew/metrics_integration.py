@@ -6,7 +6,7 @@ including timing, success tracking, and cache performance measurement.
 """
 
 # Standard library imports
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import time
 from typing import Any
 import uuid
@@ -41,7 +41,7 @@ class ExecutionMetricsContext:
         self.collector = MetricsCollector()
         self.db_manager = MetricsDBManager()
 
-        self.start_time = datetime.now(UTC)
+        self.start_time = datetime.now(timezone.utc)
         self.end_time: datetime | None = None
         self.success = False
         self.error_message: str | None = None
@@ -65,7 +65,7 @@ class ExecutionMetricsContext:
         Returns:
             Unique execution ID string.
         """
-        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         unique_id = str(uuid.uuid4())[:8]
         return f"exec_{timestamp}_{unique_id}"
 
@@ -76,7 +76,7 @@ class ExecutionMetricsContext:
         Args:
             task_name: Name of the task starting
         """
-        self.task_start_times[task_name] = datetime.now(UTC)
+        self.task_start_times[task_name] = datetime.now(timezone.utc)
         logger.debug(f"Task '{task_name}' started")
 
     def end_task(
@@ -93,7 +93,7 @@ class ExecutionMetricsContext:
             success: Whether the task completed successfully
             error_message: Optional error message if task failed
         """
-        end_time = datetime.now(UTC)
+        end_time = datetime.now(timezone.utc)
         self.task_end_times[task_name] = end_time
         self.task_statuses[task_name] = success
 
@@ -131,7 +131,7 @@ class ExecutionMetricsContext:
             success: Whether the execution succeeded
             error_message: Optional error message if execution failed
         """
-        self.end_time = datetime.now(UTC)
+        self.end_time = datetime.now(timezone.utc)
         self.success = success
         self.error_message = error_message
 
@@ -151,7 +151,7 @@ class ExecutionMetricsContext:
         """
         try:
             if self.end_time is None:
-                self.end_time = datetime.now(UTC)
+                self.end_time = datetime.now(timezone.utc)
 
             duration = (self.end_time - self.start_time).total_seconds()
 
@@ -218,7 +218,7 @@ class ExecutionMetricsContext:
         Returns:
             Dictionary with execution summary.
         """
-        end_time = self.end_time or datetime.now(UTC)
+        end_time = self.end_time or datetime.now(timezone.utc)
         duration = (end_time - self.start_time).total_seconds()
 
         summary = {
@@ -342,7 +342,7 @@ def create_manual_execution_metric(
     execution_id = ExecutionMetricsContext._generate_execution_id()
 
     # Create timestamps
-    start_time = datetime.now(UTC)
+    start_time = datetime.now(timezone.utc)
     end_time = start_time + timedelta(seconds=duration)
 
     # Calculate task metrics

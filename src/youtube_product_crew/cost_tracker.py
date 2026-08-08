@@ -7,7 +7,7 @@ and maintains historical data for budgeting and reporting.
 """
 
 # Standard library imports
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 
 # Third-party imports
@@ -82,7 +82,7 @@ class APICostRecord(Base):
     cost_usd = Column(Float, nullable=False)
 
     # Timestamps
-    created_at = Column(DateTime, default=lambda: datetime.now(UTC), nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     def __repr__(self) -> str:
         """String representation of the cost record."""

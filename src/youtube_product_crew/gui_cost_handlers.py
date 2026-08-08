@@ -6,7 +6,7 @@ API cost information, including execution costs, monthly totals, and budget aler
 """
 
 # Standard library imports
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Local application imports
@@ -119,7 +119,7 @@ def get_monthly_costs_interface(year: int | None = None, month: int | None = Non
         Formatted string with monthly cost summary.
     """
     try:
-        now = datetime.now(UTC)
+        now = datetime.now(timezone.utc)
         year = year or now.year
         month = month or now.month
 
@@ -344,7 +344,7 @@ def export_cost_data_interface(
         output_dir = Path(__file__).parent.parent.parent / "output"
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
         if output_format.lower() == "csv":
             # Export to CSV

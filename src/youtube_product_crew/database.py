@@ -3,7 +3,7 @@ Database models and utilities for YouTube Product Crew URL management.
 """
 
 # Standard library imports
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 
@@ -49,8 +49,8 @@ class ContentURL(Base):
     content_type = Column(String(50), nullable=False)  # 'youtube', 'social', 'other'
     description = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
-    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def __init__(self, **kwargs) -> None:
         """

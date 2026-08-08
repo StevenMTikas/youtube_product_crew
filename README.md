@@ -6,7 +6,7 @@ colorTo: pink
 sdk: gradio
 sdk_version: 5.49.0
 app_file: wsgi.py
-python_version: "3.11"
+python_version: 3.11.9
 pinned: false
 ---
 
