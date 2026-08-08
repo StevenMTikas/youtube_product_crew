@@ -1,3 +1,14 @@
+---
+title: YouTube Product Crew
+emoji: 🎬
+colorFrom: indigo
+colorTo: pink
+sdk: gradio
+sdk_version: 5.49.0
+app_file: wsgi.py
+pinned: false
+---
+
 # YoutubeProductCrew Crew
 
 Welcome to the YoutubeProductCrew Crew project, powered by [crewAI](https://crewai.com). This multi-agent AI system creates complete YouTube product review content including:

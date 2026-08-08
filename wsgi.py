@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Web service entry point for Render deployment.
+Web service entry point for deployment (Hugging Face Spaces, etc.).
 Initializes databases and launches Gradio GUI.
 """
 
