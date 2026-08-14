@@ -23,6 +23,7 @@ Welcome to the YouTube Product Crew documentation! This folder contains comprehe
 - **[Image Generation Summary](IMAGE_GENERATION_SUMMARY.md)** - Technical implementation details
 - **[Environment Configuration](ENV_CONFIGURATION.md)** - Environment variables and configuration
 - **[Coding Standards](CODING_STANDARDS_QUICK_REFERENCE.md)** - Code style and standards
+- **[Deployment](DEPLOYMENT.md)** - Hosting setup, access, and troubleshooting
 
 ### Quick References
 - **[Image Generation Quick Reference](QUICK_REFERENCE_IMAGE_GENERATION.md)** - One-page DALL-E guide
@@ -120,8 +121,9 @@ Welcome to the YouTube Product Crew documentation! This folder contains comprehe
 
 **Read:**
 1. [Setup Guide](SETUP_GUIDE.md) - Installation
-2. [Database Fix](DATABASE_FIX.md) - Database management
-3. [Refactoring Summary](REFACTORING_SUMMARY.md) - System architecture
+2. [Deployment](DEPLOYMENT.md) - Hosting setup and service management
+3. [Database Fix](DATABASE_FIX.md) - Database management
+4. [Refactoring Summary](REFACTORING_SUMMARY.md) - System architecture
 
 ---
 

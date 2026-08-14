@@ -143,7 +143,7 @@ surfaced two pre-existing defects in `metrics_integration.py`, both now fixed
 and covered by regression tests:
 
 1. **`create_manual_execution_metric` always raised `ValueError`.** It set
-   `start_time = end_time = datetime.now(UTC)` (identical instant), which
+   `start_time = end_time = datetime.now(timezone.utc)` (identical instant), which
    tripped the `MetricsCollector` validator requiring `start_time < end_time`.
    Fixed by computing `end_time = start_time + timedelta(seconds=duration)`.
 2. **Metrics were never actually persisted.** `MetricsCollector.create_execution_metric`/

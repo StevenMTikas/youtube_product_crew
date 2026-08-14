@@ -1,15 +1,3 @@
----
-title: YouTube Product Crew
-emoji: 🎬
-colorFrom: indigo
-colorTo: pink
-sdk: gradio
-sdk_version: 5.49.0
-app_file: wsgi.py
-python_version: 3.11.9
-pinned: false
----
-
 # YoutubeProductCrew Crew
 
 Welcome to the YoutubeProductCrew Crew project, powered by [crewAI](https://crewai.com). This multi-agent AI system creates complete YouTube product review content including:
@@ -117,6 +105,14 @@ This opens a Gradio interface where you can run the crew for a specific product 
 - `output/{product_slug}_deliverable.md` — script, keywords, title, and description
 
 The CLI path (`crewai run`) does not do this compilation step, so it leaves the individual files listed above in place.
+
+## Deployment
+
+This project runs as a persistent `systemd` service on a free-tier Google Cloud Compute Engine VM (`e2-micro`) — `wsgi.py` is the entry point the service runs. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full setup, access, and troubleshooting details, including why Render and Hugging Face Spaces were tried and dropped first.
+
+- **Secrets:** `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` (optional), and `GOOGLE_API_KEY` (optional) live in a `.env` file directly on the VM, never committed to the repo.
+- **Storage:** the VM has a real persistent disk, so `cache/` and the cost/metrics SQLite databases persist normally across restarts and reboots.
+- `render.yaml` is a leftover from the original Render deployment and is no longer used.
 
 ## Features
 

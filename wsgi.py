@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Web service entry point for deployment (Hugging Face Spaces, etc.).
+Web service entry point for deployment (see docs/DEPLOYMENT.md).
 Initializes databases and launches Gradio GUI.
 """
 

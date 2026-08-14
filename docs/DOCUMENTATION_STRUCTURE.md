@@ -23,6 +23,7 @@ youtube_product_crew/
 │   ├── REFACTORING_SUMMARY.md              # Code refactoring details
 │   ├── BEFORE_AFTER_COMPARISON.md          # Code examples
 │   ├── DATABASE_FIX.md                     # Database fix details
+│   ├── DEPLOYMENT.md                       # Hosting setup and troubleshooting
 │   └── DOCUMENTATION_STRUCTURE.md          # This file
 ├── README.md                                # Main project README
 ├── src/                                     # Source code
@@ -73,6 +74,7 @@ youtube_product_crew/
 | [BEFORE_AFTER_COMPARISON.md](BEFORE_AFTER_COMPARISON.md) | Code improvement examples | Medium |
 | [DATABASE_FIX.md](DATABASE_FIX.md) | Database session management | Medium |
 | [IMAGE_GENERATION_SUMMARY.md](IMAGE_GENERATION_SUMMARY.md) | DALL-E implementation | Long |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Hosting setup, access, troubleshooting | Long |
 
 **Start here if:** You're a developer or want to understand the code
 
@@ -316,11 +318,12 @@ Visit [OpenAI](https://platform.openai.com/) for API keys.
 Potential new documents:
 
 1. **API_REFERENCE.md** - Complete API documentation
-2. **DEPLOYMENT_GUIDE.md** - Production deployment
-3. **TROUBLESHOOTING.md** - Comprehensive troubleshooting
-4. **FAQ.md** - Frequently asked questions
-5. **CONTRIBUTING.md** - Contribution guidelines
-6. **CHANGELOG.md** - Version history
+2. **TROUBLESHOOTING.md** - Comprehensive troubleshooting
+3. **FAQ.md** - Frequently asked questions
+4. **CONTRIBUTING.md** - Contribution guidelines
+5. **CHANGELOG.md** - Version history
+
+(**DEPLOYMENT_GUIDE.md** was on this list previously — it now exists as [DEPLOYMENT.md](DEPLOYMENT.md).)
 
 ---
 
@@ -350,6 +353,7 @@ The `docs/` folder provides:
 | Images | [DALLE_IMAGE_GENERATION.md](DALLE_IMAGE_GENERATION.md) |
 | GUI | [GUI_GUIDE.md](GUI_GUIDE.md) |
 | Code | [REFACTORING_SUMMARY.md](REFACTORING_SUMMARY.md) |
+| Deployment | [DEPLOYMENT.md](DEPLOYMENT.md) |
 
 **All documentation is in the `docs/` folder!** 📚
 
